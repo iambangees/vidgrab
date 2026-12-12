@@ -37,6 +37,20 @@
   input.server { width: 100%; background:#0e0f11; color:var(--text); border:1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-size: 14px; margin-top: 8px; }
   ol.steps { line-height: 1.8; font-size: 14.5px; padding-left: 18px; }
   a { color: var(--accent); }
+
+  /* Responsive pass: mobile / tablet / desktop */
+  img{max-width:100%;height:auto}
+  .paste input{min-width:0;flex:1 1 220px;font-size:16px}
+  input.server{font-size:16px;min-height:46px}
+  button.act,button.ghost{min-height:46px}
+  .plat{padding:8px 12px}
+  .fmt{flex-wrap:wrap}
+  .fmt a,.fmt button{min-height:40px;display:inline-flex;align-items:center}
+  .note{overflow-wrap:anywhere}
+  .bangees-more a{display:inline-block;padding:10px 8px}
+  @media (min-width:700px){.wrap{max-width:880px;padding:36px 24px 64px}h1{font-size:clamp(36px,4.5vw,44px)}.tag{max-width:72ch;font-size:17px}.hero-img{max-width:860px;margin-inline:auto}}
+  @media (min-width:1024px){.wrap{max-width:1120px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.wrap>h1,.wrap>.tag,.wrap>.hero-img,.wrap>.note,.wrap>.card:first-of-type{grid-column:1/-1}.wrap>.card{margin-top:0;min-width:0}.wrap:has(#resultCard.hidden) #serverCard{grid-column:1/-1}.tag{margin-bottom:2px}}
+  @media (max-width:520px){.wrap{padding:20px 12px 44px}.card{padding:16px}.paste button{flex:1 1 100%}}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
