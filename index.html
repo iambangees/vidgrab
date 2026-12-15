@@ -11,46 +11,148 @@
 <meta property="og:image" content="banner.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  :root { --bg:#131417; --card:#1d1f24; --line:#33363e; --text:#f4f4f6; --muted:#a7abb8; --accent:#ff4d5e; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--text); }
-  .wrap { max-width: 680px; margin: 0 auto; padding: 26px 16px 56px; }
-  h1 { font-size: 33px; margin: 4px 0 2px; }
-  h1 .dot { color: var(--accent); }
-  .tag { color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
-  .hero-img { width:100%; border-radius:16px; border:1px solid var(--line); display:block; margin-bottom: 18px; }
-  .card { background: var(--card); border:1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 14px; }
-  .paste { display:flex; gap: 8px; flex-wrap: wrap; }
-  .paste input { flex: 1; min-width: 220px; background:#0e0f11; color:var(--text); border:1px solid var(--line); border-radius: 10px; padding: 13px 14px; font-size: 15.5px; }
-  button.act { background: var(--accent); color:#fff; border:0; border-radius: 10px; padding: 13px 20px; font-size: 15.5px; font-weight: 700; cursor:pointer; }
-  button.ghost { background: transparent; color: var(--text); border:1px solid var(--line); border-radius: 10px; padding: 10px 15px; font-size: 14px; font-weight: 600; cursor:pointer; }
-  .plats { display:flex; gap:8px; flex-wrap: wrap; margin-top: 12px; }
-  .plat { border:1px solid var(--line); color:var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
-  .plat.on { color:#fff; border-color: var(--accent); background: rgba(255,77,94,.15); }
-  .note { color: var(--muted); font-size: 13.5px; line-height: 1.65; }
-  .note b { color: var(--text); }
-  .thumb { width: 100%; border-radius: 10px; display:block; }
-  .fmt { display:flex; justify-content: space-between; align-items:center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-  .fmt:last-child { border-bottom: 0; }
-  .err { color: #ff8a7a; }
-  .hidden { display:none; }
-  input.server { width: 100%; background:#0e0f11; color:var(--text); border:1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-size: 14px; margin-top: 8px; }
-  ol.steps { line-height: 1.8; font-size: 14.5px; padding-left: 18px; }
-  a { color: var(--accent); }
+  :root{
+    --bg:#131417; --card:rgba(29,31,36,.72); --line:rgba(255,255,255,.1);
+    --text:#f4f4f6; --muted:#a7abb8; --accent:#ff4d5e; --accent2:#ff8a5c;
+    --err:#ff8a7a; --ok:#5eead4; --radius:18px;
+    --shadow:0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  /* aurora backdrop: dark + red identity, with a violet/blue counter-glow */
+  body::before{content:"";position:fixed;inset:-22% -10% auto;height:78vh;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(560px 380px at 16% 8%, rgba(255,77,94,.34), transparent 64%),
+      radial-gradient(520px 360px at 86% 2%, rgba(124,92,255,.26), transparent 64%),
+      radial-gradient(680px 440px at 55% 34%, rgba(255,138,92,.14), transparent 66%),
+      radial-gradient(500px 340px at 92% 58%, rgba(56,130,246,.13), transparent 65%);
+    filter:blur(28px) saturate(1.15)}
+  body::after{content:"";position:fixed;inset:auto 0 0;height:44vh;z-index:-1;pointer-events:none;
+    background:radial-gradient(620px 320px at 12% 108%, rgba(255,77,94,.16), transparent 66%)}
+  .wrap{max-width:680px;margin:0 auto;padding:28px 16px 56px}
+  .ic{flex:none;display:inline-block;vertical-align:-3px}
+  .spin{animation:spin 0.9s linear infinite;transform-origin:center}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .55s cubic-bezier(.22,.8,.32,1) both}
+  .d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.24s}
 
-  /* Responsive pass: mobile / tablet / desktop */
+  /* brand header */
+  .brand{display:flex;align-items:center;gap:14px;margin:2px 0 6px}
+  .brand-tile{width:56px;height:56px;flex:none;display:grid;place-items:center;border-radius:16px;color:#fff;
+    background:linear-gradient(140deg,var(--accent),#c81e3a 58%,#7c1d4e);
+    box-shadow:0 12px 30px rgba(255,77,94,.38), inset 0 1px 0 rgba(255,255,255,.35)}
+  h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:800}
+  h1 .word{background:linear-gradient(92deg,#fff 18%,#ffb3ab 52%,var(--accent) 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 .dot{color:var(--accent);-webkit-text-fill-color:var(--accent)}
+  .brand-sub{margin:3px 0 0;color:var(--muted);font-size:13.5px;display:flex;align-items:center;gap:6px}
+  .brand-sub .ic{color:var(--accent)}
+  .tag{color:var(--muted);margin:10px 0 18px;line-height:1.6;font-size:15.5px}
+  .tag b{color:var(--text)}
+  .hero-img{width:100%;border-radius:var(--radius);border:1px solid var(--line);display:block;margin-bottom:18px;box-shadow:var(--shadow)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:14px;
+    box-shadow:var(--shadow);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+  .card h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  .card h3 .ic{color:var(--accent)}
+
+  .paste{display:flex;gap:9px;flex-wrap:wrap}
+  .field{position:relative;flex:1 1 220px;min-width:0}
+  .field .field-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex;pointer-events:none;transition:color .18s}
+  .field:focus-within .field-ic{color:var(--accent)}
+  .paste input,.field input{width:100%;background:rgba(10,11,14,.72);color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px 13px 42px;font-size:16px;min-height:50px;outline:none;transition:border-color .18s,box-shadow .18s}
+  .paste input::placeholder,input.server::placeholder{color:#7d8290}
+  .paste input:focus,input.server:focus{border-color:rgba(255,77,94,.75);box-shadow:0 0 0 3px rgba(255,77,94,.22),0 0 22px rgba(255,77,94,.18)}
+  input.server{width:100%;background:rgba(10,11,14,.72);color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:12px 13px 12px 42px;font-size:16px;min-height:50px;margin-top:10px;outline:none;transition:border-color .18s,box-shadow .18s}
+
+  button.act,button.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    transition:transform .14s,box-shadow .18s,background .18s,border-color .18s,opacity .18s}
+  button.act{background:linear-gradient(135deg,var(--accent2),var(--accent) 55%,#d92b47);color:#fff;border:0;border-radius:12px;
+    padding:13px 22px;font-size:15.5px;font-weight:750;min-height:50px;box-shadow:0 10px 26px rgba(255,77,94,.34),inset 0 1px 0 rgba(255,255,255,.3)}
+  button.act:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 32px rgba(255,77,94,.44),inset 0 1px 0 rgba(255,255,255,.3)}
+  button.act:active:not(:disabled){transform:translateY(0) scale(.985)}
+  button.act:disabled{opacity:.72;cursor:wait}
+  button.ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:11px 16px;font-size:14px;font-weight:650;min-height:46px}
+  button.ghost:hover{border-color:rgba(255,77,94,.6);background:rgba(255,77,94,.1);transform:translateY(-1px)}
+  button.ghost:active{transform:scale(.98)}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn-row{margin-top:12px;display:flex;gap:9px;flex-wrap:wrap}
+
+  .plats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .plat{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    padding:8px 13px;font-size:13px;font-weight:600;min-height:40px;background:rgba(255,255,255,.03);transition:all .18s}
+  .plat .ic{opacity:.85}
+  .plat.on{color:#fff;border-color:rgba(255,77,94,.85);background:linear-gradient(135deg,rgba(255,138,92,.24),rgba(255,77,94,.26));
+    box-shadow:0 6px 18px rgba(255,77,94,.28);transform:translateY(-1px)}
+  .plat.on .ic{opacity:1}
+
+  .note{color:var(--muted);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+  .note b{color:var(--text)}
+  .status-line{display:flex;align-items:flex-start;gap:8px;margin-top:14px;min-height:22px}
+  .status-line .ic{margin-top:2px;color:var(--muted)}
+  .status-line.ok{color:var(--ok)} .status-line.ok .ic{color:var(--ok)}
+  .status-line.err{color:var(--err)} .status-line.err .ic{color:var(--err)}
+  .err{color:var(--err)}
+  .hidden{display:none}
+  .thumb{width:100%;border-radius:12px;display:block;border:1px solid var(--line)}
+  #vtitle{margin:14px 0 4px;font-size:19px;line-height:1.35}
+  #vdur{display:flex;align-items:center;gap:7px;margin:0 0 6px}
+  #vdur .ic{color:var(--accent)}
+  .fmt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14.5px;flex-wrap:wrap}
+  .fmt:last-child{border-bottom:0}
+  .fmt .fmt-label{display:inline-flex;align-items:center;gap:9px;min-width:0}
+  .fmt .fmt-label .ic{color:var(--accent)}
+  .fmt button{min-height:42px}
+  .tip{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px 14px;border-radius:12px;
+    background:rgba(255,190,92,.08);border:1px solid rgba(255,190,92,.2)}
+  .tip .ic{color:#ffbe5c;margin-top:2px}
+  ol.steps{line-height:1.75;font-size:14.5px;padding-left:20px;color:var(--muted);margin:16px 0 2px}
+  ol.steps b{color:var(--text)}
+  ol.steps .ic{vertical-align:-2px;color:var(--accent)}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .fair{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:14px 16px;border-radius:var(--radius);
+    background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .fair .ic{color:var(--accent);margin-top:2px}
+  .fair p{margin:0}
   img{max-width:100%;height:auto}
-  .paste input{min-width:0;flex:1 1 220px;font-size:16px}
-  input.server{font-size:16px;min-height:46px}
-  button.act,button.ghost{min-height:46px}
-  .plat{padding:8px 12px}
-  .fmt{flex-wrap:wrap}
-  .fmt a,.fmt button{min-height:40px;display:inline-flex;align-items:center}
-  .note{overflow-wrap:anywhere}
-  .bangees-more a{display:inline-block;padding:10px 8px}
-  @media (min-width:700px){.wrap{max-width:880px;padding:36px 24px 64px}h1{font-size:clamp(36px,4.5vw,44px)}.tag{max-width:72ch;font-size:17px}.hero-img{max-width:860px;margin-inline:auto}}
-  @media (min-width:1024px){.wrap{max-width:1120px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.wrap>h1,.wrap>.tag,.wrap>.hero-img,.wrap>.note,.wrap>.card:first-of-type{grid-column:1/-1}.wrap>.card{margin-top:0;min-width:0}.wrap:has(#resultCard.hidden) #serverCard{grid-column:1/-1}.tag{margin-bottom:2px}}
-  @media (max-width:520px){.wrap{padding:20px 12px 44px}.card{padding:16px}.paste button{flex:1 1 100%}}
+
+  .bangees-more{margin-top:48px;background:rgba(8,18,38,.88);color:#e8eefc;padding:24px 16px 28px;text-align:center;
+    font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;border-top:1px solid rgba(255,255,255,.08)}
+  .bangees-more nav{font-size:15px;line-height:2}
+  .bangees-more a{color:#cfe0ff;text-decoration:none;font-weight:650;display:inline-flex;align-items:center;gap:8px;padding:10px 12px;min-height:44px;border-radius:10px;transition:background .18s,color .18s}
+  .bangees-more a:hover{background:rgba(255,255,255,.07);color:#fff;text-decoration:none}
+
+  @media (min-width:700px){
+    .wrap{max-width:880px;padding:38px 24px 64px}
+    h1{font-size:clamp(38px,4.5vw,46px)}
+    .tag{max-width:72ch;font-size:17px}
+    .hero-img{max-width:860px;margin-inline:auto}
+    .brand-tile{width:64px;height:64px;border-radius:18px}
+  }
+  @media (min-width:1024px){
+    .wrap{max-width:1120px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+    .wrap>.brand,.wrap>.tag,.wrap>.hero-img,.wrap>.fair,.wrap>.span-all{grid-column:1/-1}
+    .wrap>.card{margin-top:0;min-width:0}
+    .wrap:has(#resultCard.hidden) #serverCard{grid-column:1/-1}
+    .tag{margin-bottom:2px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:20px 12px 44px}
+    .card{padding:16px}
+    .paste button{flex:1 1 100%}
+    h1{font-size:31px}
+    .brand-tile{width:50px;height:50px;border-radius:14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .rise,.spin{animation:none}
+    *{transition:none !important}
+  }
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -59,57 +161,83 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>VidGrab</h1>
-  <p class="tag">Paste a link from YouTube, X, TikTok or Facebook and download the video to your device — through a small server <b>you</b> own, not a stranger's ad farm.</p>
-  <img class="hero-img" src="banner.png" alt="VidGrab — paste a link, keep the video">
+  <div class="brand rise">
+    <span class="brand-tile" data-icon="downloadPlay" data-icon-size="34" aria-hidden="true"></span>
+    <div>
+      <h1><span class="word">VidGrab</span><span class="dot">.</span></h1>
+      <p class="brand-sub"><span data-icon="sparkles" data-icon-size="15"></span> Paste a link, keep the video</p>
+    </div>
+  </div>
+  <p class="tag rise d1">Paste a link from YouTube, X, TikTok or Facebook and download the video to your device — through a small server <b>you</b> own, not a stranger's ad farm.</p>
+  <img class="hero-img rise d1" src="banner.png" alt="VidGrab — paste a link, keep the video">
 
-  <div class="card">
+  <div class="card rise d2 span-all">
     <div class="paste">
-      <input type="url" id="url" placeholder="Paste a video link here…">
-      <button class="act" id="btnFetch">Fetch video</button>
+      <div class="field">
+        <span class="field-ic" data-icon="link" data-icon-size="19"></span>
+        <input type="url" id="url" placeholder="Paste a video link here…" aria-label="Video link">
+      </div>
+      <button class="act" id="btnFetch"><span data-icon="search" data-icon-size="19"></span> Fetch video</button>
     </div>
-    <div class="plats" id="plats">
-      <span class="plat" data-p="youtube">YouTube</span>
-      <span class="plat" data-p="x">X / Twitter</span>
-      <span class="plat" data-p="tiktok">TikTok</span>
-      <span class="plat" data-p="facebook">Facebook</span>
-      <span class="plat" data-p="instagram">Instagram</span>
+    <div class="plats" id="plats" aria-label="Supported platforms">
+      <span class="plat" data-p="youtube"><span data-icon="youtube" data-icon-size="17"></span> YouTube</span>
+      <span class="plat" data-p="x"><span data-icon="xBrand" data-icon-size="15"></span> X / Twitter</span>
+      <span class="plat" data-p="tiktok"><span data-icon="tiktok" data-icon-size="17"></span> TikTok</span>
+      <span class="plat" data-p="facebook"><span data-icon="facebook" data-icon-size="17"></span> Facebook</span>
+      <span class="plat" data-p="instagram"><span data-icon="instagram" data-icon-size="17"></span> Instagram</span>
     </div>
-    <p class="note" id="status" style="margin-top:12px"></p>
+    <p class="note status-line" id="status" role="status" aria-live="polite"></p>
   </div>
 
   <div class="card hidden" id="resultCard">
     <img class="thumb" id="thumb" alt="Video thumbnail">
-    <h3 id="vtitle" style="margin:12px 0 2px"></h3>
+    <h3 id="vtitle"></h3>
     <p class="note" id="vdur"></p>
     <div id="formats"></div>
-    <p class="note">Tip: the MP4 options play everywhere. "Best" merges video+audio on the server when needed.</p>
+    <p class="note tip"><span data-icon="bulb" data-icon-size="18"></span><span>Tip: the MP4 options play everywhere. "Best" merges video+audio on the server when needed.</span></p>
   </div>
 
-  <div class="card" id="serverCard">
-    <h3 style="margin:2px 0 6px">⚙ Download server</h3>
+  <div class="card rise d3" id="serverCard">
+    <h3><span data-icon="gear" data-icon-size="21"></span> Download server</h3>
     <p class="note">Browsers can't pull videos off those platforms directly — a tiny server does the fetching. This page comes pre-connected to the project's own server, so downloads work straight away (first fetch after a quiet spell can take ~30–60 seconds while the free server wakes up). Prefer running your own? The server code is in this project's repo — deploy it and paste its address here instead.</p>
-    <input class="server" id="serverUrl" placeholder="Pre-connected — only change this to use your own server">
-    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap">
-      <button class="ghost" id="btnSaveServer">Save server</button>
-      <button class="ghost" id="btnTestServer">Test connection</button>
+    <div class="field">
+      <span class="field-ic" data-icon="server" data-icon-size="19"></span>
+      <input class="server" id="serverUrl" placeholder="Pre-connected — only change this to use your own server" aria-label="Download server address">
     </div>
-    <p class="note" id="serverStatus" style="margin-top:8px"></p>
+    <div class="btn-row">
+      <button class="ghost" id="btnSaveServer"><span data-icon="save" data-icon-size="18"></span> Save server</button>
+      <button class="ghost" id="btnTestServer"><span data-icon="plug" data-icon-size="18"></span> Test connection</button>
+    </div>
+    <p class="note status-line" id="serverStatus" role="status" aria-live="polite"></p>
     <ol class="steps">
-      <li><b>To run your own server:</b> open the <a href="https://github.com/iambangees/vidgrab" target="_blank" rel="noopener">VidGrab repo</a> → the <b>server/</b> folder has everything, including a Dockerfile.</li>
-      <li>Deploy it free: Render → New → Web Service → point it at the repo's server folder (Docker) → Deploy.</li>
+      <li><b>To run your own server:</b> open the <a href="https://github.com/iambangees/vidgrab" target="_blank" rel="noopener">VidGrab repo <span data-icon="external" data-icon-size="14"></span></a> <span data-icon="arrowRight" data-icon-size="15"></span> the <b>server/</b> folder has everything, including a Dockerfile.</li>
+      <li>Deploy it free: Render <span data-icon="arrowRight" data-icon-size="15"></span> New <span data-icon="arrowRight" data-icon-size="15"></span> Web Service <span data-icon="arrowRight" data-icon-size="15"></span> point it at the repo's server folder (Docker) <span data-icon="arrowRight" data-icon-size="15"></span> Deploy.</li>
       <li>Copy the service URL, paste it above, save. The page will use yours instead of the built-in one.</li>
     </ol>
   </div>
 
-  <p class="note" style="margin-top:18px"><b>Fair use, plainly:</b> only download videos you own, that are yours to keep (Creative Commons, public domain, your own uploads), or where the platform offers saving. Respect creators and each platform's terms. VidGrab's page code is open; the server runs on your account and under your control. Built by Bangees.</p>
+  <div class="fair rise d4">
+    <span data-icon="shield" data-icon-size="20"></span>
+    <p class="note"><b>Fair use, plainly:</b> only download videos you own, that are yours to keep (Creative Commons, public domain, your own uploads), or where the platform offers saving. Respect creators and each platform's terms. VidGrab's page code is open; the server runs on your account and under your control. Built by Bangees.</p>
+  </div>
 </div>
 
+<script src="icons.js"></script>
 <script>
+VidGrabIcons.hydrate();
+const icon = VidGrabIcons.icon;
 const $ = (id) => document.getElementById(id);
 const DEFAULT_SERVER = "https://vidgrab-server-139k.onrender.com";
 const server = () => (localStorage.getItem("vidgrab-server") || DEFAULT_SERVER).replace(/\/$/, "");
 $("serverUrl").value = server();
+
+/* Status lines: same wording as before, with an icon prefix and tone. */
+function setStatus(el, iconName, text, tone) {
+  el.className = "note status-line" + (tone ? " " + tone : "");
+  el.innerHTML = iconName ? icon(iconName, 17) + "<span></span>" : "";
+  if (iconName) el.querySelector("span").textContent = text;
+}
+setStatus($("status"), "info", "Paste a link above, then fetch — the download options will appear here.");
 
 const PLATFORMS = [
   ["youtube", /(youtube\.com|youtu\.be)/i], ["x", /(twitter\.com|x\.com)/i], ["tiktok", /tiktok\.com/i],
@@ -121,44 +249,60 @@ $("url").addEventListener("input", () => {
   document.querySelectorAll(".plat").forEach(el => el.classList.toggle("on", el.dataset.p === p));
 });
 
-$("btnSaveServer").onclick = () => { localStorage.setItem("vidgrab-server", $("serverUrl").value.trim()); $("serverStatus").textContent = "Saved ✓"; };
+$("btnSaveServer").onclick = () => { localStorage.setItem("vidgrab-server", $("serverUrl").value.trim()); setStatus($("serverStatus"), "checkCircle", "Saved", "ok"); };
 $("btnTestServer").onclick = async () => {
-  const s = server(); if (!s) { $("serverStatus").innerHTML = '<span class="err">Save a server address first.</span>'; return; }
-  $("serverStatus").textContent = "Testing…";
-  try { const r = await fetch(s + "/health"); const d = await r.json(); $("serverStatus").textContent = d.ok ? "Connected ✓ — server is alive." : "The server answered but not as expected."; }
-  catch (e) { $("serverStatus").innerHTML = '<span class="err">Could not reach that server. Check the address and that it is deployed.</span>'; }
+  const s = server(); if (!s) { setStatus($("serverStatus"), "alert", "Save a server address first.", "err"); return; }
+  setStatus($("serverStatus"), "spinner", "Testing…");
+  $("serverStatus").querySelector("svg").classList.add("spin");
+  try { const r = await fetch(s + "/health"); const d = await r.json(); if (d.ok) setStatus($("serverStatus"), "checkCircle", "Connected — server is alive.", "ok"); else setStatus($("serverStatus"), "info", "The server answered but not as expected."); }
+  catch (e) { setStatus($("serverStatus"), "alert", "Could not reach that server. Check the address and that it is deployed.", "err"); }
 };
 
 $("btnFetch").onclick = async () => {
   const u = $("url").value.trim();
   const s = server();
-  if (!u) { $("status").innerHTML = '<span class="err">Paste a video link first.</span>'; return; }
-  if (!detect(u)) { $("status").innerHTML = '<span class="err">That link is not from YouTube, X, TikTok, Facebook or Instagram.</span>'; return; }
-  if (!s) { $("status").innerHTML = '<span class="err">No download server is set — check the server card below.</span>'; $("serverCard").scrollIntoView({ behavior: "smooth" }); return; }
-  $("status").textContent = "Asking your server about that video…";
+  if (!u) { setStatus($("status"), "alert", "Paste a video link first.", "err"); return; }
+  if (!detect(u)) { setStatus($("status"), "alert", "That link is not from YouTube, X, TikTok, Facebook or Instagram.", "err"); return; }
+  if (!s) { setStatus($("status"), "alert", "No download server is set — check the server card below.", "err"); $("serverCard").scrollIntoView({ behavior: "smooth" }); return; }
+  setStatus($("status"), "spinner", "Asking your server about that video…");
+  $("status").querySelector("svg").classList.add("spin");
   $("resultCard").classList.add("hidden");
+  const btn = $("btnFetch");
+  const btnIdle = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = icon("spinner", 19, "spin") + " Fetching…";
   try {
     const r = await fetch(`${s}/api/info?url=${encodeURIComponent(u)}`);
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || "server error");
-    $("status").textContent = "";
+    setStatus($("status"), "checkCircle", "Got it — pick a format below.", "ok");
     $("thumb").src = d.thumbnail || "";
     $("vtitle").textContent = d.title || "Untitled video";
-    $("vdur").textContent = d.duration ? `Duration: ${Math.floor(d.duration / 60)}:${String(d.duration % 60).padStart(2, "0")}` : "";
+    $("vdur").innerHTML = d.duration ? icon("clock", 16) + "<span></span>" : "";
+    if (d.duration) $("vdur").querySelector("span").textContent = `Duration: ${Math.floor(d.duration / 60)}:${String(d.duration % 60).padStart(2, "0")}`;
     $("formats").innerHTML = d.formats.map(f =>
-      `<div class="fmt"><span>${f.label}</span><button class="ghost" data-f="${f.id}">Download</button></div>`).join("");
-    $("formats").querySelectorAll("button").forEach(b => b.onclick = () => {
-      window.location.href = `${s}/api/download?url=${encodeURIComponent(u)}&format=${encodeURIComponent(b.dataset.f)}`;
+      `<div class="fmt"><span class="fmt-label">${icon("film", 18)}<span></span></span><button class="ghost" data-f="">${icon("download", 17)} Download</button></div>`).join("");
+    $("formats").querySelectorAll(".fmt").forEach((row, i) => {
+      row.querySelector(".fmt-label span").textContent = d.formats[i].label;
+      const b = row.querySelector("button");
+      b.dataset.f = d.formats[i].id;
+      b.onclick = () => {
+        window.location.href = `${s}/api/download?url=${encodeURIComponent(u)}&format=${encodeURIComponent(b.dataset.f)}`;
+      };
     });
     $("resultCard").classList.remove("hidden");
     $("resultCard").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
-    $("status").innerHTML = `<span class="err">Your server could not fetch that video (${e.message}). The post may be private, age-gated, or the platform may be rate-limiting.</span>`;
+    setStatus($("status"), "alert", `Your server could not fetch that video (${e.message}). The post may be private, age-gated, or the platform may be rate-limiting.`, "err");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = btnIdle;
   }
 };
 </script>
 
-<footer class="bangees-more" style="margin-top:44px;background:#081226;color:#e8eefc;padding:22px 16px 26px;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><nav style="font-size:15px;line-height:2;"><a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees →</a></nav></footer>
+<footer class="bangees-more"><nav><a href="https://iambangees.github.io/bangees-hub/"><span data-icon="grid" data-icon-size="18"></span> More projects by Bangees <span data-icon="arrowRight" data-icon-size="17"></span></a></nav></footer>
+<script>VidGrabIcons.hydrate(document.querySelector("footer"));</script>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
 </body>
 </html>
