@@ -1,5 +1,5 @@
-const CACHE = "vidgrab-pwa-v6";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./banner.png"];
+const CACHE = "vidgrab-pwa-v7";
+const ASSETS = ["./", "./index.html", "./icons.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./banner.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -10,7 +10,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   if (new URL(e.request.url).origin !== location.origin) return; // live APIs always go to the network
   if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put("./index.html", cp)); return r; }).catch(() => caches.match("./index.html")));
+    e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put("./index.html", "./icons.js", cp)); return r; }).catch(() => caches.match("./index.html")));
     return;
   }
   e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); return r; })));
