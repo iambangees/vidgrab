@@ -303,6 +303,14 @@ $("btnFetch").onclick = async () => {
 
 <footer class="bangees-more"><nav><a href="https://iambangees.github.io/bangees-hub/"><span data-icon="grid" data-icon-size="18"></span> More projects by Bangees <span data-icon="arrowRight" data-icon-size="17"></span></a></nav></footer>
 <script>VidGrabIcons.hydrate(document.querySelector("footer"));</script>
-<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update().catch(function () {}); }).catch(function(){}); }</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  var __hadSW = !!navigator.serviceWorker.controller, __relSW = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (__hadSW && !__relSW) { __relSW = true; location.reload(); }
+  });
+}
+</script>
 </body>
 </html>
