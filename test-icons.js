@@ -21,6 +21,6 @@ for (const s of ['https://vidgrab-server-139k.onrender.com', 'vidgrab-server', '
   assert(html.includes(s), 'logic string missing: ' + s);
 // SW bumped + icons.js cached
 const sw = fs.readFileSync(path.join(__dirname, 'site', 'sw.js'), 'utf8');
-assert(sw.includes('vidgrab-pwa-v7'), 'SW not v7');
+assert(sw.includes('vidgrab-pwa-v8'), 'SW not v7');
 assert(sw.includes('"./icons.js"'), 'icons.js not in SW ASSETS');
 console.log(`VidGrab icon tests passed (${Object.keys(I.ICONS).length} icons, ${used.size} used in page)`);
