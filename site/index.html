@@ -90,6 +90,62 @@
     box-shadow:0 6px 18px rgba(255,77,94,.28);transform:translateY(-1px)}
   .plat.on .ic{opacity:1}
 
+  .paste-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+  .paste-actions .ghost{flex:1 1 150px}
+  .clear-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:10px;
+    border:1px solid transparent;background:rgba(255,255,255,.05);color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .15s}
+  .clear-btn:hover{color:#fff;border-color:rgba(255,77,94,.6);background:rgba(255,77,94,.14)}
+  .field.has-text input{padding-right:52px}
+  .plat .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#8a8f9d}
+  .plat .dot.verified{background:var(--ok);box-shadow:0 0 8px rgba(94,234,212,.8)}
+  .plat .dot.blocked-often{background:#ffbe5c;box-shadow:0 0 8px rgba(255,190,92,.7)}
+  .plat .dot.public-only{background:#93a7c9}
+  .detect{margin-top:14px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(10,11,14,.5);animation:rise .35s cubic-bezier(.22,.8,.32,1) both}
+  .detect-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .detect-head .plat-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(140deg,rgba(255,138,92,.3),rgba(255,77,94,.3));border:1px solid rgba(255,77,94,.45);color:#fff}
+  .detect-head b{font-size:15.5px}
+  .detect-head .kind{color:var(--muted);font-size:13px}
+  .badge{margin-left:auto;font-size:12px;font-weight:750;padding:6px 11px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .badge.verified{color:var(--ok);border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.09)}
+  .badge.blocked-often{color:#ffbe5c;border-color:rgba(255,190,92,.5);background:rgba(255,190,92,.09)}
+  .badge.public-only{color:#b9c9e8;border-color:rgba(147,167,201,.5);background:rgba(147,167,201,.09)}
+  .detect p{margin:10px 0 0;color:var(--muted);font-size:13.5px;line-height:1.65}
+  .presets{margin-top:16px}
+  .presets-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em;margin-bottom:9px}
+  .presets-label .ic{color:var(--accent)}
+  .preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+  @media (min-width:560px){.preset-grid{grid-template-columns:repeat(4,1fr)}}
+  .preset{text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:12px;
+    background:rgba(255,255,255,.03);color:var(--text);transition:all .16s;font-family:inherit}
+  .preset .ic{color:var(--accent)}
+  .preset b{display:block;font-size:14px;margin:7px 0 3px}
+  .preset span{display:block;font-size:12px;line-height:1.45;color:var(--muted)}
+  .preset:hover{transform:translateY(-1px);border-color:rgba(255,77,94,.55)}
+  .preset.on{border-color:rgba(255,77,94,.9);background:linear-gradient(150deg,rgba(255,138,92,.2),rgba(255,77,94,.22));
+    box-shadow:0 8px 22px rgba(255,77,94,.26)}
+  .preset:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .server-pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 13px;border-radius:999px;
+    border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);background:rgba(255,255,255,.03)}
+  .server-pill .dot{width:9px;height:9px;border-radius:50%;background:#8a8f9d;flex:none}
+  .server-pill.awake{color:var(--ok);border-color:rgba(94,234,212,.45)}
+  .server-pill.awake .dot{background:var(--ok);box-shadow:0 0 9px rgba(94,234,212,.85)}
+  .server-pill.waking{color:#ffbe5c;border-color:rgba(255,190,92,.45)}
+  .server-pill.waking .dot{background:#ffbe5c;animation:pulse 1.1s ease-in-out infinite}
+  .server-pill.down{color:var(--err);border-color:rgba(255,138,122,.45)}
+  .server-pill.down .dot{background:var(--err)}
+  @keyframes pulse{50%{opacity:.35}}
+  .fmt.rec{background:linear-gradient(90deg,rgba(255,77,94,.13),transparent 75%);border-radius:10px;padding-inline:10px}
+  .rec-tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;
+    background:linear-gradient(135deg,var(--accent2),var(--accent));padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .err-card{margin-top:14px;padding:15px 16px;border-radius:14px;border:1px solid rgba(255,138,122,.4);
+    background:rgba(255,77,94,.08);animation:rise .35s cubic-bezier(.22,.8,.32,1) both}
+  .err-card h4{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:9px}
+  .err-card h4 .ic{color:var(--err)}
+  .err-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+  .err-card .raw{margin-top:10px;font-size:12px;color:#8a8f9d;overflow-wrap:anywhere}
   .note{color:var(--muted);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
   .note b{color:var(--text)}
   .status-line{display:flex;align-items:flex-start;gap:8px;margin-top:14px;min-height:22px}
@@ -150,7 +206,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .rise,.spin{animation:none}
+    .rise,.spin,.detect,.err-card,.server-pill.waking .dot{animation:none}
     *{transition:none !important}
   }
 </style>
@@ -168,25 +224,37 @@
       <p class="brand-sub"><span data-icon="sparkles" data-icon-size="15"></span> Paste a link, keep the video</p>
     </div>
   </div>
-  <p class="tag rise d1">Paste a link from YouTube, X, TikTok or Facebook and download the video to your device — through a small server <b>you</b> own, not a stranger's ad farm.</p>
+  <p class="tag rise d1">Paste a link and download the video to your device — through a small server <b>you</b> own, not a stranger's ad farm. Honest status up front: <b>X is verified working</b>; YouTube and TikTok often block datacenter servers, so those may fail here and work best from your own home connection.</p>
   <img class="hero-img rise d1" src="banner.png" alt="VidGrab — paste a link, keep the video">
 
   <div class="card rise d2 span-all">
     <div class="paste">
-      <div class="field">
+      <div class="field" id="urlField">
         <span class="field-ic" data-icon="link" data-icon-size="19"></span>
-        <input type="url" id="url" placeholder="Paste a video link here…" aria-label="Video link">
+        <input type="url" id="url" placeholder="Paste a video link here…" aria-label="Video link" autocomplete="off" spellcheck="false">
+        <button class="clear-btn hidden" id="btnClear" aria-label="Clear link"><span data-icon="x" data-icon-size="17"></span></button>
       </div>
       <button class="act" id="btnFetch"><span data-icon="search" data-icon-size="19"></span> Fetch video</button>
     </div>
-    <div class="plats" id="plats" aria-label="Supported platforms">
-      <span class="plat" data-p="youtube"><span data-icon="youtube" data-icon-size="17"></span> YouTube</span>
-      <span class="plat" data-p="x"><span data-icon="xBrand" data-icon-size="15"></span> X / Twitter</span>
-      <span class="plat" data-p="tiktok"><span data-icon="tiktok" data-icon-size="17"></span> TikTok</span>
-      <span class="plat" data-p="facebook"><span data-icon="facebook" data-icon-size="17"></span> Facebook</span>
-      <span class="plat" data-p="instagram"><span data-icon="instagram" data-icon-size="17"></span> Instagram</span>
+    <div class="paste-actions">
+      <button class="ghost" id="btnPaste"><span data-icon="clipboard" data-icon-size="18"></span> Paste from clipboard</button>
+      <button class="ghost" id="btnWake"><span data-icon="wifi" data-icon-size="18"></span> Wake the server</button>
     </div>
+    <div class="plats" id="plats" aria-label="Supported platforms and honest status">
+      <span class="plat" data-p="youtube" title="YouTube often blocks datacenter servers"><span class="dot blocked-often"></span><span data-icon="youtube" data-icon-size="17"></span> YouTube</span>
+      <span class="plat" data-p="x" title="Verified working on the built-in server"><span class="dot verified"></span><span data-icon="xBrand" data-icon-size="15"></span> X / Twitter</span>
+      <span class="plat" data-p="tiktok" title="TikTok often blocks datacenter servers"><span class="dot blocked-often"></span><span data-icon="tiktok" data-icon-size="17"></span> TikTok</span>
+      <span class="plat" data-p="facebook" title="Public posts only"><span class="dot public-only"></span><span data-icon="facebook" data-icon-size="17"></span> Facebook</span>
+      <span class="plat" data-p="instagram" title="Public posts only, login walls common"><span class="dot public-only"></span><span data-icon="instagram" data-icon-size="17"></span> Instagram</span>
+    </div>
+    <div class="detect hidden" id="detectCard" aria-live="polite"></div>
+    <div class="presets">
+      <div class="presets-label"><span data-icon="gauge" data-icon-size="16"></span> Download quality</div>
+      <div class="preset-grid" id="presetGrid" role="radiogroup" aria-label="Download quality preset"></div>
+    </div>
+    <div><span class="server-pill waking" id="serverPill"><span class="dot"></span><span id="serverPillText">Checking the download server…</span></span></div>
     <p class="note status-line" id="status" role="status" aria-live="polite"></p>
+    <div class="err-card hidden" id="errCard" role="alert"></div>
   </div>
 
   <div class="card hidden" id="resultCard">
@@ -194,7 +262,7 @@
     <h3 id="vtitle"></h3>
     <p class="note" id="vdur"></p>
     <div id="formats"></div>
-    <p class="note tip"><span data-icon="bulb" data-icon-size="18"></span><span>Tip: the MP4 options play everywhere. "Best" merges video+audio on the server when needed.</span></p>
+    <p class="note tip"><span data-icon="bulb" data-icon-size="18"></span><span>Tip: the highlighted option matches your quality preset above — change the preset and the recommendation moves. MP4 options play everywhere; "Best" merges video+audio on the server when needed. Sizes marked ~ are the server's estimate.</span></p>
   </div>
 
   <div class="card rise d3" id="serverCard">
@@ -223,6 +291,7 @@
 </div>
 
 <script src="icons.js"></script>
+<script src="helpers.js"></script>
 <script>
 VidGrabIcons.hydrate();
 const icon = VidGrabIcons.icon;
@@ -239,32 +308,149 @@ function setStatus(el, iconName, text, tone) {
 }
 setStatus($("status"), "info", "Paste a link above, then fetch — the download options will appear here.");
 
-const PLATFORMS = [
-  ["youtube", /(youtube\.com|youtu\.be)/i], ["x", /(twitter\.com|x\.com)/i], ["tiktok", /tiktok\.com/i],
-  ["facebook", /(facebook\.com|fb\.watch)/i], ["instagram", /instagram\.com/i]
-];
-function detect(u) { for (const [name, re] of PLATFORMS) if (re.test(u)) return name; return null; }
-$("url").addEventListener("input", () => {
-  const p = detect($("url").value);
-  document.querySelectorAll(".plat").forEach(el => el.classList.toggle("on", el.dataset.p === p));
-});
+const H = VidGrabHelpers;
+const detect = H.detect;
+let currentFormats = null, currentUrl = "";
+let preset = localStorage.getItem("vidgrab-preset") || "balanced";
+if (!H.PRESETS.some(p => p.id === preset)) preset = "balanced";
 
-$("btnSaveServer").onclick = () => { localStorage.setItem("vidgrab-server", $("serverUrl").value.trim()); setStatus($("serverStatus"), "checkCircle", "Saved", "ok"); };
+/* Quality preset picker (options depth, remembered). */
+function renderPresets() {
+  $("presetGrid").innerHTML = H.PRESETS.map(p =>
+    `<button class="preset${p.id === preset ? " on" : ""}" role="radio" aria-checked="${p.id === preset}" data-preset="${p.id}">${icon(p.icon, 20)}<b></b><span></span></button>`).join("");
+  $("presetGrid").querySelectorAll(".preset").forEach((el, i) => {
+    el.querySelector("b").textContent = H.PRESETS[i].name;
+    el.querySelector("span").textContent = H.PRESETS[i].blurb;
+    el.onclick = () => { preset = el.dataset.preset; localStorage.setItem("vidgrab-preset", preset); renderPresets(); renderFormats(); };
+  });
+}
+renderPresets();
+
+/* Smart paste: pull the real link out of share text, detect the
+   platform, and state its honest status before any fetch. */
+const PLAT_ICON = { youtube: "youtube", x: "xBrand", tiktok: "tiktok", facebook: "facebook", instagram: "instagram" };
+function refreshDetect() {
+  const raw = $("url").value;
+  const extracted = H.extractUrl(raw);
+  if (extracted && extracted !== raw.trim()) $("url").value = extracted;
+  const u = $("url").value.trim();
+  $("urlField").classList.toggle("has-text", !!u);
+  $("btnClear").classList.toggle("hidden", !u);
+  const pid = detect(u);
+  document.querySelectorAll(".plat").forEach(el => el.classList.toggle("on", el.dataset.p === pid));
+  const card = $("detectCard");
+  if (!pid) { card.classList.add("hidden"); card.innerHTML = ""; return; }
+  const plat = H.platformById(pid);
+  card.innerHTML = `<div class="detect-head"><span class="plat-ic">${icon(PLAT_ICON[pid], 20)}</span>` +
+    `<span><b></b> <span class="kind"></span></span><span class="badge ${plat.status}"></span></div><p></p>`;
+  card.querySelector("b").textContent = plat.name;
+  card.querySelector(".kind").textContent = "· " + H.linkKind(u) + " link detected";
+  card.querySelector(".badge").textContent = plat.badge;
+  card.querySelector("p").textContent = plat.note;
+  card.classList.remove("hidden");
+}
+$("url").addEventListener("input", refreshDetect);
+$("url").addEventListener("paste", () => setTimeout(refreshDetect, 0));
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnFetch").click(); });
+$("btnClear").onclick = () => { $("url").value = ""; refreshDetect(); $("errCard").classList.add("hidden"); $("url").focus(); };
+$("btnPaste").onclick = async () => {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("unsupported");
+    const text = await navigator.clipboard.readText();
+    const u = H.extractUrl(text);
+    if (!u) { setStatus($("status"), "alert", "No supported video link found on your clipboard. Copy a YouTube, X, TikTok, Facebook or Instagram link first.", "err"); return; }
+    $("url").value = u; refreshDetect();
+    setStatus($("status"), "checkCircle", "Link pasted and detected — pick a quality, then fetch.", "ok");
+  } catch (e) {
+    $("url").focus();
+    setStatus($("status"), "info", "Your browser would not share the clipboard. Long-press the box and tap Paste instead — share text is cleaned up automatically.");
+  }
+};
+
+/* Server wake-up: ping /health on load with an honest timer, so a
+   cold free-tier start is explained instead of looking broken. */
+let wakePromise = null;
+function wakeServer(manual) {
+  if (wakePromise) return wakePromise;
+  const s = server(), pill = $("serverPill"), txt = $("serverPillText");
+  const t0 = Date.now();
+  pill.className = "server-pill waking";
+  txt.textContent = "Waking the download server… free tier cold starts can take 30–60 seconds.";
+  const tick = setInterval(() => {
+    const secs = Math.round((Date.now() - t0) / 1000);
+    if (secs >= 4) txt.textContent = `Still waking the server… ${secs}s (free tier cold start, up to ~60s).`;
+  }, 1000);
+  const ctrl = new AbortController();
+  const killer = setTimeout(() => ctrl.abort(), 75000);
+  wakePromise = fetch(s + "/health", { signal: ctrl.signal })
+    .then(r => r.json())
+    .then(d => {
+      const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      if (d.ok) { pill.className = "server-pill awake"; txt.textContent = `Server awake — answered in ${secs}s. Fetches should be quick now.`; }
+      else { pill.className = "server-pill down"; txt.textContent = "Server answered, but not as expected. Check the server card below."; }
+      return !!d.ok;
+    })
+    .catch(() => {
+      pill.className = "server-pill down";
+      txt.textContent = "Could not reach the download server. It may still be waking — tap Wake the server to retry.";
+      return false;
+    })
+    .finally(() => { clearInterval(tick); clearTimeout(killer); wakePromise = null; });
+  return wakePromise;
+}
+$("btnWake").onclick = () => wakeServer(true);
+
+$("btnSaveServer").onclick = () => { localStorage.setItem("vidgrab-server", $("serverUrl").value.trim()); setStatus($("serverStatus"), "checkCircle", "Saved", "ok"); wakeServer(true); };
 $("btnTestServer").onclick = async () => {
   const s = server(); if (!s) { setStatus($("serverStatus"), "alert", "Save a server address first.", "err"); return; }
   setStatus($("serverStatus"), "spinner", "Testing…");
   $("serverStatus").querySelector("svg").classList.add("spin");
-  try { const r = await fetch(s + "/health"); const d = await r.json(); if (d.ok) setStatus($("serverStatus"), "checkCircle", "Connected — server is alive.", "ok"); else setStatus($("serverStatus"), "info", "The server answered but not as expected."); }
-  catch (e) { setStatus($("serverStatus"), "alert", "Could not reach that server. Check the address and that it is deployed.", "err"); }
+  const ok = await wakeServer(true);
+  if (ok) setStatus($("serverStatus"), "checkCircle", "Connected — server is alive.", "ok");
+  else setStatus($("serverStatus"), "alert", "Could not reach that server. Check the address and that it is deployed.", "err");
 };
 
+function renderFormats() {
+  if (!currentFormats) return;
+  const s = server(), u = currentUrl;
+  const rec = H.pickFormat(currentFormats, preset);
+  const presetName = H.PRESETS.find(p => p.id === preset).name;
+  $("formats").innerHTML = currentFormats.map((f, i) =>
+    `<div class="fmt${i === rec ? " rec" : ""}"><span class="fmt-label">${icon("film", 18)}<span></span>${i === rec ? `<span class="rec-tag">For ${presetName}</span>` : ""}</span><button class="ghost" data-f="">${icon("download", 17)} Download</button></div>`).join("");
+  $("formats").querySelectorAll(".fmt").forEach((row, i) => {
+    row.querySelector(".fmt-label span").textContent = currentFormats[i].label;
+    const b = row.querySelector("button");
+    b.dataset.f = currentFormats[i].id;
+    b.onclick = () => {
+      window.location.href = `${s}/api/download?url=${encodeURIComponent(u)}&format=${encodeURIComponent(b.dataset.f)}`;
+    };
+  });
+}
+
+function showError(err, pid) {
+  const c = H.classifyError(err && err.message, pid);
+  const card = $("errCard");
+  card.innerHTML = `<h4>${icon("alert", 19)}<span></span></h4><p></p>` +
+    (err && err.message ? `<p class="raw"></p>` : "") +
+    `<div class="btn-row"><button class="ghost" id="btnRetry">${icon("refresh", 17)} Retry fetch</button></div>`;
+  card.querySelector("h4 span").textContent = c.title;
+  card.querySelector("p").textContent = c.detail;
+  if (err && err.message) card.querySelector(".raw").textContent = "Server said: " + err.message;
+  card.querySelector("#btnRetry").onclick = () => $("btnFetch").click();
+  card.classList.remove("hidden");
+  setStatus($("status"), "alert", c.title + " — details below.", "err");
+}
+
 $("btnFetch").onclick = async () => {
+  refreshDetect();
   const u = $("url").value.trim();
   const s = server();
+  const pid = detect(u);
   if (!u) { setStatus($("status"), "alert", "Paste a video link first.", "err"); return; }
-  if (!detect(u)) { setStatus($("status"), "alert", "That link is not from YouTube, X, TikTok, Facebook or Instagram.", "err"); return; }
+  if (!pid) { setStatus($("status"), "alert", "That link is not from YouTube, X, TikTok, Facebook or Instagram.", "err"); return; }
   if (!s) { setStatus($("status"), "alert", "No download server is set — check the server card below.", "err"); $("serverCard").scrollIntoView({ behavior: "smooth" }); return; }
-  setStatus($("status"), "spinner", "Asking your server about that video…");
+  $("errCard").classList.add("hidden");
+  setStatus($("status"), "spinner", "Asking the server about that video…");
   $("status").querySelector("svg").classList.add("spin");
   $("resultCard").classList.add("hidden");
   const btn = $("btnFetch");
@@ -272,33 +458,38 @@ $("btnFetch").onclick = async () => {
   btn.disabled = true;
   btn.innerHTML = icon("spinner", 19, "spin") + " Fetching…";
   try {
+    await wakeServer(false);
     const r = await fetch(`${s}/api/info?url=${encodeURIComponent(u)}`);
-    const d = await r.json();
+    const d = await r.json().catch(() => { throw new Error("network error — server reply was not readable"); });
     if (!d.ok) throw new Error(d.error || "server error");
-    setStatus($("status"), "checkCircle", "Got it — pick a format below.", "ok");
+    setStatus($("status"), "checkCircle", "Got it — the highlighted format matches your quality preset.", "ok");
     $("thumb").src = d.thumbnail || "";
+    $("thumb").style.display = d.thumbnail ? "" : "none";
     $("vtitle").textContent = d.title || "Untitled video";
     $("vdur").innerHTML = d.duration ? icon("clock", 16) + "<span></span>" : "";
-    if (d.duration) $("vdur").querySelector("span").textContent = `Duration: ${Math.floor(d.duration / 60)}:${String(d.duration % 60).padStart(2, "0")}`;
-    $("formats").innerHTML = d.formats.map(f =>
-      `<div class="fmt"><span class="fmt-label">${icon("film", 18)}<span></span></span><button class="ghost" data-f="">${icon("download", 17)} Download</button></div>`).join("");
-    $("formats").querySelectorAll(".fmt").forEach((row, i) => {
-      row.querySelector(".fmt-label span").textContent = d.formats[i].label;
-      const b = row.querySelector("button");
-      b.dataset.f = d.formats[i].id;
-      b.onclick = () => {
-        window.location.href = `${s}/api/download?url=${encodeURIComponent(u)}&format=${encodeURIComponent(b.dataset.f)}`;
-      };
-    });
+    if (d.duration) $("vdur").querySelector("span").textContent = `Duration: ${H.formatDuration(d.duration)}`;
+    currentFormats = d.formats || [];
+    currentUrl = u;
+    renderFormats();
     $("resultCard").classList.remove("hidden");
     $("resultCard").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
-    setStatus($("status"), "alert", `Your server could not fetch that video (${e.message}). The post may be private, age-gated, or the platform may be rate-limiting.`, "err");
+    showError(e, pid);
   } finally {
     btn.disabled = false;
     btn.innerHTML = btnIdle;
   }
 };
+
+/* Shared / deep links: ?url=… or share-target ?text=… prefill. */
+(function prefill() {
+  const q = new URLSearchParams(location.search);
+  const shared = q.get("url") || q.get("text") || q.get("title") || "";
+  const u = H.extractUrl(shared);
+  if (u) { $("url").value = u; }
+  refreshDetect();
+  wakeServer(false);
+})();
 </script>
 
 <footer class="bangees-more"><nav><a href="https://iambangees.github.io/bangees-hub/"><span data-icon="grid" data-icon-size="18"></span> More projects by Bangees <span data-icon="arrowRight" data-icon-size="17"></span></a></nav></footer>

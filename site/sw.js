@@ -1,9 +1,9 @@
-/* vidgrab SW v8 — network-first for page + code so upgrades land on
+/* vidgrab SW v9 — network-first for page + code so upgrades land on
    the next load and HTML/JS can never mismatch from cache (FixAm v4
    pattern, 2026-12-21). Cache is only an offline fallback. Icons
    cache-first (they never change meaning). Cross-origin always network. */
-var CACHE = "vidgrab-pwa-v8";
-var ASSETS = ["./", "./index.html", "./icons.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./banner.png"];
+var CACHE = "vidgrab-pwa-v9";
+var ASSETS = ["./", "./index.html", "./icons.js", "./helpers.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./banner.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return Promise.all(ASSETS.map(function (a) {
