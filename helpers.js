@@ -1,0 +1,156 @@
+/* VidGrab helpers — pure logic for smart paste, honest platform
+   status, quality presets and error reasons. UMD so the page and
+   the Node unit tests share exactly the same code. */
+(function (root, factory) {
+  if (typeof module !== "undefined" && module.exports) module.exports = factory();
+  else root.VidGrabHelpers = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var PLATFORMS = [
+    { id: "youtube", name: "YouTube", re: /(youtube\.com|youtu\.be)/i,
+      status: "blocked-often", badge: "Often blocked here",
+      note: "YouTube frequently blocks datacenter servers like the built-in one (bot checks). It may fail even for a public video — a server on your own home connection works far more reliably. We will still try." },
+    { id: "x", name: "X / Twitter", re: /(twitter\.com|x\.com)/i,
+      status: "verified", badge: "Verified working",
+      note: "X links are verified working on the built-in server. Public posts only — protected accounts and deleted posts cannot be fetched." },
+    { id: "tiktok", name: "TikTok", re: /tiktok\.com/i,
+      status: "blocked-often", badge: "Often blocked here",
+      note: "TikTok frequently blocks datacenter servers like the built-in one. It may fail even for a public video — a server on your own home connection works far more reliably. We will still try." },
+    { id: "facebook", name: "Facebook", re: /(facebook\.com|fb\.watch)/i,
+      status: "public-only", badge: "Public posts only",
+      note: "Only public Facebook videos can be fetched. Anything behind a login, in a private group, or friends-only will be refused by Facebook." },
+    { id: "instagram", name: "Instagram", re: /instagram\.com/i,
+      status: "public-only", badge: "Public posts only",
+      note: "Instagram puts most content behind a login wall. Public reels sometimes work; private accounts never will." }
+  ];
+
+  function platformById(id) {
+    for (var i = 0; i < PLATFORMS.length; i++) if (PLATFORMS[i].id === id) return PLATFORMS[i];
+    return null;
+  }
+
+  /* Pull the first supported video URL out of messy share text, e.g.
+     "Check this out https://x.com/a/status/1 via the app". Trailing
+     punctuation from sentences is trimmed. Returns "" if none. */
+  function extractUrl(text) {
+    if (!text) return "";
+    var matches = String(text).match(/https?:\/\/[^\s<>"']+/gi) || [];
+    for (var i = 0; i < matches.length; i++) {
+      var u = matches[i].replace(/[)\].,;!?]+$/, "");
+      if (detect(u)) return u;
+    }
+    return "";
+  }
+
+  function detect(u) {
+    if (!u) return null;
+    for (var i = 0; i < PLATFORMS.length; i++) if (PLATFORMS[i].re.test(u)) return PLATFORMS[i].id;
+    return null;
+  }
+
+  /* What kind of link is it? Purely from the URL shape — labelled as
+     a guess from the link, never presented as fetched fact. */
+  function linkKind(u) {
+    var s = String(u || "").toLowerCase();
+    if (/\/shorts\//.test(s)) return "Short";
+    if (/\/reel/.test(s)) return "Reel";
+    if (/\/live/.test(s)) return "Live stream";
+    if (/\/status\//.test(s)) return "Post";
+    if (/\/video\//.test(s) || /\/videos\//.test(s) || /watch/.test(s) || /youtu\.be\//.test(s)) return "Video";
+    if (/\/p\//.test(s)) return "Post";
+    if (/vm\.tiktok\.com|vt\.tiktok\.com/.test(s)) return "Shared link";
+    return "Link";
+  }
+
+  /* Quality presets. The server returns format labels like
+     "720p MP4 · ~18 MB · with audio" plus a "best" entry. We parse
+     the height back out; unknown heights are treated honestly as
+     unknown, never invented. */
+  var PRESETS = [
+    { id: "best", name: "Best quality", icon: "crown", blurb: "Sharpest picture, biggest file" },
+    { id: "balanced", name: "Balanced", icon: "scale", blurb: "Up to 720p — clear, kind to data" },
+    { id: "saver", name: "Data saver", icon: "leaf", blurb: "Up to 480p — small download" },
+    { id: "smallest", name: "Smallest", icon: "feather", blurb: "Lowest resolution offered" }
+  ];
+
+  function formatHeight(f) {
+    if (!f) return null;
+    if (typeof f.height === "number" && f.height > 0) return f.height;
+    var m = /(\d{3,4})p/.exec(f.label || "");
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function hasAudio(f) { return /with audio/i.test((f && f.label) || "") || (f && f.id === "best"); }
+
+  /* Index of the format a preset recommends, or -1. Prefers formats
+     with audio; falls back to any format; "best" preset prefers the
+     server's own best entry. */
+  function pickFormat(formats, presetId) {
+    if (!formats || !formats.length) return -1;
+    var caps = { balanced: 720, saver: 480 };
+    var bestIdx = -1;
+    for (var i = 0; i < formats.length; i++) if (formats[i].id === "best") bestIdx = i;
+    if (presetId === "best") return bestIdx >= 0 ? bestIdx : 0;
+
+    var pool = formats.map(function (f, i) { return { f: f, i: i, h: formatHeight(f) }; })
+      .filter(function (x) { return x.f.id !== "best" && x.h !== null; });
+    if (!pool.length) return bestIdx >= 0 ? bestIdx : 0;
+    var withAudio = pool.filter(function (x) { return hasAudio(x.f); });
+    if (withAudio.length) pool = withAudio;
+
+    if (presetId === "smallest") {
+      pool.sort(function (a, b) { return a.h - b.h; });
+      return pool[0].i;
+    }
+    var cap = caps[presetId] || 720;
+    var under = pool.filter(function (x) { return x.h <= cap; })
+      .sort(function (a, b) { return b.h - a.h; });
+    if (under.length) return under[0].i;
+    pool.sort(function (a, b) { return a.h - b.h; });
+    return pool[0].i; /* everything is above the cap: smallest available */
+  }
+
+  /* Turn a raw server/network error into a plain reason + next step.
+     Classification is from the error text only — when we cannot tell,
+     we say so instead of guessing. */
+  function classifyError(message, platformId) {
+    var m = String(message || "").toLowerCase();
+    var plat = platformById(platformId);
+    var platName = plat ? plat.name : "The platform";
+    if (/sign in to confirm|not a bot|bot check|captcha|403|forbidden|blocked|rate.?limit|too many requests|429/.test(m))
+      return { kind: "blocked", title: platName + " blocked the server",
+        detail: "This is the known datacenter block: the platform refused the built-in server, not your link. Trying again rarely helps. A server on your own home connection is the reliable fix — setup steps are in the server card below." };
+    if (/private|login|log in|sign in|protected|friends only|requires authentication|cookies/.test(m))
+      return { kind: "private", title: "That post is not public",
+        detail: "The platform wants a logged-in account for this one. VidGrab only fetches public videos, and it will never ask for your password or cookies." };
+    if (/age|18\+|mature/.test(m))
+      return { kind: "age", title: "Age-gated video",
+        detail: "The platform requires an age-verified account for this video, so the server cannot fetch it." };
+    if (/removed|deleted|not found|404|unavailable|does not exist|no longer/.test(m))
+      return { kind: "gone", title: "Video not found",
+        detail: "The post may have been deleted, made private, or the link may be incomplete. Open it in the app to check it still plays." };
+    if (/unsupported|invalid url|no video|no formats/.test(m))
+      return { kind: "unsupported", title: "No downloadable video there",
+        detail: "That link does not point at a video the server can read — it may be a photo post, a profile, or a live stream that has not started." };
+    if (/failed to fetch|network|timeout|timed out|load failed|abort/.test(m))
+      return { kind: "network", title: "Could not reach the download server",
+        detail: "The free server may still be waking up (that can take 30–60 seconds) or your connection dropped. Wait a moment and retry." };
+    return { kind: "unknown", title: "The server could not fetch that video",
+      detail: "The exact reason was not clear from the server's reply. It may be private, age-gated, removed, or the platform may be rate-limiting. The raw message is kept below for honesty." };
+  }
+
+  function formatDuration(sec) {
+    if (!sec && sec !== 0) return "";
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var mm = h ? String(m).padStart(2, "0") : String(m);
+    return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+  }
+
+  return {
+    PLATFORMS: PLATFORMS, PRESETS: PRESETS,
+    platformById: platformById, extractUrl: extractUrl, detect: detect,
+    linkKind: linkKind, formatHeight: formatHeight, pickFormat: pickFormat,
+    classifyError: classifyError, formatDuration: formatDuration
+  };
+});
