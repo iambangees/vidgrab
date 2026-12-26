@@ -177,6 +177,50 @@
   .fair p{margin:0}
   img{max-width:100%;height:auto}
 
+  /* queue + history */
+  textarea.batch{width:100%;background:rgba(10,11,14,.72);color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;font-size:15px;font-family:inherit;line-height:1.55;min-height:76px;resize:vertical;outline:none;transition:border-color .18s,box-shadow .18s}
+  textarea.batch:focus{border-color:rgba(255,77,94,.75);box-shadow:0 0 0 3px rgba(255,77,94,.22)}
+  textarea.batch::placeholder{color:#7d8290}
+  .q-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:18px}
+  .q-head h4{margin:0;font-size:15.5px;display:flex;align-items:center;gap:8px}
+  .q-head h4 .ic{color:var(--accent)}
+  .q-head .count{color:var(--muted);font-size:13px;font-weight:650}
+  .q-head .spacer{flex:1}
+  .mini{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:rgba(255,255,255,.04);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:650;min-height:40px;
+    transition:transform .14s,border-color .18s,background .18s,opacity .18s}
+  .mini:hover:not(:disabled){border-color:rgba(255,77,94,.6);background:rgba(255,77,94,.1);transform:translateY(-1px)}
+  .mini:active:not(:disabled){transform:scale(.98)}
+  .mini:disabled{opacity:.45;cursor:not-allowed}
+  .mini.primary{background:linear-gradient(135deg,var(--accent2),var(--accent) 55%,#d92b47);color:#fff;border:0}
+  .mini.hidden{display:none}
+  .mini.icon-only{padding:8px 10px}
+  .filters{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .filter{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);border-radius:999px;
+    padding:7px 13px;font-size:13px;font-weight:650;min-height:38px;transition:all .16s;font-family:inherit}
+  .filter:hover{color:#fff;border-color:rgba(255,77,94,.55)}
+  .filter.on{color:#fff;border-color:rgba(255,77,94,.9);background:linear-gradient(135deg,rgba(255,138,92,.24),rgba(255,77,94,.26))}
+  .q-list{margin-top:10px;display:grid;gap:9px}
+  .q-item{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border:1px solid var(--line);border-radius:14px;
+    background:rgba(10,11,14,.45);animation:rise .35s cubic-bezier(.22,.8,.32,1) both}
+  .q-item .plat-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;
+    background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .q-item.ready .plat-ic{background:linear-gradient(140deg,rgba(255,138,92,.3),rgba(255,77,94,.3));border-color:rgba(255,77,94,.45)}
+  .q-main{flex:1;min-width:0}
+  .q-title{font-weight:700;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+  .q-meta{color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:2px;overflow-wrap:anywhere}
+  .q-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .state{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .state.ready{color:var(--ok);border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.09)}
+  .state.downloaded{color:#b9c9e8;border-color:rgba(147,167,201,.5);background:rgba(147,167,201,.09)}
+  .state.failed{color:var(--err);border-color:rgba(255,138,122,.5);background:rgba(255,77,94,.09)}
+  .state.fetching{color:#ffbe5c;border-color:rgba(255,190,92,.5);background:rgba(255,190,92,.09)}
+  .empty{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px dashed var(--line);border-radius:14px;
+    color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:10px}
+  .empty .ic{color:var(--accent);margin-top:2px;flex:none}
+
   .bangees-more{margin-top:48px;background:rgba(8,18,38,.88);color:#e8eefc;padding:24px 16px 28px;text-align:center;
     font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;border-top:1px solid rgba(255,255,255,.08)}
   .bangees-more nav{font-size:15px;line-height:2}
@@ -206,7 +250,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .rise,.spin,.detect,.err-card,.server-pill.waking .dot{animation:none}
+    .rise,.spin,.detect,.err-card,.q-item,.server-pill.waking .dot{animation:none}
     *{transition:none !important}
   }
 </style>
@@ -255,6 +299,37 @@
     <div><span class="server-pill waking" id="serverPill"><span class="dot"></span><span id="serverPillText">Checking the download server…</span></span></div>
     <p class="note status-line" id="status" role="status" aria-live="polite"></p>
     <div class="err-card hidden" id="errCard" role="alert"></div>
+  </div>
+
+  <div class="card rise d3 span-all" id="queueCard">
+    <h3><span data-icon="queue" data-icon-size="21"></span> Queue &amp; history</h3>
+    <p class="note">Got several links? Paste them all at once — share text is fine, duplicates are removed — then fetch them one by one. The queue runs in order and stops between videos if you tap Stop; one blocked link never kills the rest. Ready videos keep their download options for this visit only. History (last 30) is stored in this browser only, never sent anywhere, and you can clear it any time.</p>
+    <textarea class="batch" id="batchText" placeholder="Paste several video links here — one per line, or mixed into share text…" aria-label="Several video links"></textarea>
+    <div class="btn-row">
+      <button class="ghost" id="btnAddBatch"><span data-icon="plus" data-icon-size="18"></span> Add links to queue</button>
+      <button class="ghost" id="btnAddCurrent"><span data-icon="link" data-icon-size="18"></span> Add the link above</button>
+    </div>
+    <p class="note status-line" id="queueStatus" role="status" aria-live="polite"></p>
+
+    <div class="q-head">
+      <h4><span data-icon="layers" data-icon-size="18"></span> Queue</h4>
+      <span class="count" id="queueCount"></span>
+      <span class="spacer"></span>
+      <button class="mini primary" id="btnFetchQueue"><span data-icon="play" data-icon-size="16"></span> Fetch all</button>
+      <button class="mini hidden" id="btnStopQueue"><span data-icon="stop" data-icon-size="16"></span> Stop</button>
+      <button class="mini" id="btnRetryFailed"><span data-icon="refresh" data-icon-size="16"></span> Retry failed</button>
+      <button class="mini" id="btnClearDone"><span data-icon="check" data-icon-size="16"></span> Clear finished</button>
+    </div>
+    <div class="q-list" id="queueList"></div>
+
+    <div class="q-head">
+      <h4><span data-icon="history" data-icon-size="18"></span> History</h4>
+      <span class="count" id="historyCount"></span>
+      <span class="spacer"></span>
+      <button class="mini" id="btnClearHistory"><span data-icon="trash" data-icon-size="16"></span> Clear history</button>
+    </div>
+    <div class="filters" id="historyFilters" role="group" aria-label="Filter history"></div>
+    <div class="q-list" id="historyList"></div>
   </div>
 
   <div class="card hidden" id="resultCard">
@@ -325,6 +400,28 @@ function renderPresets() {
   });
 }
 renderPresets();
+
+/* ---- Queue + history state ----
+   Queue items live for this visit (their format lists come from
+   the server); history is metadata only, in this browser. */
+let queue = [];            // {url, platform, status, title, duration, formats, errorKind, errorTitle}
+let queueRunning = false, queueStop = false;
+let history = H.parseHistory(localStorage.getItem("vidgrab-history"));
+let historyFilter = "all";
+const HISTORY_FILTERS = [
+  { id: "all", name: "All" }, { id: "ready", name: "Ready" },
+  { id: "downloaded", name: "Downloaded" }, { id: "failed", name: "Failed" }
+];
+const STATE_LABEL = { waiting: "Waiting", fetching: "Fetching", ready: "Ready", failed: "Failed", downloaded: "Downloaded" };
+
+function saveHistory() { try { localStorage.setItem("vidgrab-history", JSON.stringify(history)); } catch (e) {} }
+function recordHistory(input) {
+  const entry = H.makeHistoryEntry(input);
+  if (!entry) return;
+  history = H.addHistory(history, entry);
+  saveHistory(); renderHistory();
+}
+function shortUrl(u) { return u.length > 72 ? u.slice(0, 69) + "…" : u; }
 
 /* Smart paste: pull the real link out of share text, detect the
    platform, and state its honest status before any fetch. */
@@ -422,6 +519,7 @@ function renderFormats() {
     const b = row.querySelector("button");
     b.dataset.f = currentFormats[i].id;
     b.onclick = () => {
+      recordHistory({ url: u, title: $("vtitle").textContent, status: "downloaded", formatLabel: currentFormats[i].label });
       window.location.href = `${s}/api/download?url=${encodeURIComponent(u)}&format=${encodeURIComponent(b.dataset.f)}`;
     };
   });
@@ -441,6 +539,27 @@ function showError(err, pid) {
   setStatus($("status"), "alert", c.title + " — details below.", "err");
 }
 
+/* One server round-trip, shared by the single fetch and the queue. */
+async function fetchInfo(u) {
+  await wakeServer(false);
+  const r = await fetch(`${server()}/api/info?url=${encodeURIComponent(u)}`);
+  const d = await r.json().catch(() => { throw new Error("network error — server reply was not readable"); });
+  if (!d.ok) throw new Error(d.error || "server error");
+  return d;
+}
+
+function showResult(d, u) {
+  $("thumb").src = d.thumbnail || "";
+  $("thumb").style.display = d.thumbnail ? "" : "none";
+  $("vtitle").textContent = d.title || "Untitled video";
+  $("vdur").innerHTML = d.duration ? icon("clock", 16) + "<span></span>" : "";
+  if (d.duration) $("vdur").querySelector("span").textContent = `Duration: ${H.formatDuration(d.duration)}`;
+  currentFormats = d.formats || [];
+  currentUrl = u;
+  renderFormats();
+  $("resultCard").classList.remove("hidden");
+}
+
 $("btnFetch").onclick = async () => {
   refreshDetect();
   const u = $("url").value.trim();
@@ -458,28 +577,227 @@ $("btnFetch").onclick = async () => {
   btn.disabled = true;
   btn.innerHTML = icon("spinner", 19, "spin") + " Fetching…";
   try {
-    await wakeServer(false);
-    const r = await fetch(`${s}/api/info?url=${encodeURIComponent(u)}`);
-    const d = await r.json().catch(() => { throw new Error("network error — server reply was not readable"); });
-    if (!d.ok) throw new Error(d.error || "server error");
+    const d = await fetchInfo(u);
     setStatus($("status"), "checkCircle", "Got it — the highlighted format matches your quality preset.", "ok");
-    $("thumb").src = d.thumbnail || "";
-    $("thumb").style.display = d.thumbnail ? "" : "none";
-    $("vtitle").textContent = d.title || "Untitled video";
-    $("vdur").innerHTML = d.duration ? icon("clock", 16) + "<span></span>" : "";
-    if (d.duration) $("vdur").querySelector("span").textContent = `Duration: ${H.formatDuration(d.duration)}`;
-    currentFormats = d.formats || [];
-    currentUrl = u;
-    renderFormats();
-    $("resultCard").classList.remove("hidden");
+    showResult(d, u);
+    recordHistory({ url: u, title: d.title, status: "ready", duration: d.duration });
     $("resultCard").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
+    recordHistory({ url: u, status: "failed", errorKind: H.classifyError(e && e.message, pid).kind });
     showError(e, pid);
   } finally {
     btn.disabled = false;
     btn.innerHTML = btnIdle;
   }
 };
+
+/* ---- Queue ---- */
+function queueStatus(iconName, text, tone) { setStatus($("queueStatus"), iconName, text, tone); }
+
+function addToQueue(urls, sourceText) {
+  const inQueue = new Set(queue.map(it => H.urlKey(it.url)));
+  let added = 0, dupes = 0;
+  urls.forEach(u => {
+    if (inQueue.has(H.urlKey(u))) { dupes++; return; }
+    inQueue.add(H.urlKey(u));
+    queue.push({ url: u, platform: detect(u), status: "waiting", title: "", duration: null, formats: null, errorKind: "", errorTitle: "" });
+    added++;
+  });
+  const unsupported = sourceText ? Math.max(0, H.countUrls(sourceText) - H.extractUrls(sourceText).length - dupes) : 0;
+  renderQueue();
+  if (!added && !dupes) queueStatus("alert", "No supported video links found there. VidGrab reads YouTube, X, TikTok, Facebook and Instagram links.", "err");
+  else {
+    let msg = added ? `Added ${added} link${added === 1 ? "" : "s"} to the queue.` : "Nothing new added.";
+    if (dupes) msg += ` ${dupes} already queued, skipped.`;
+    if (unsupported > 0) msg += ` ${unsupported} unsupported link${unsupported === 1 ? "" : "s"} ignored.`;
+    queueStatus(added ? "checkCircle" : "info", msg, added ? "ok" : "");
+  }
+  return added;
+}
+
+$("btnAddBatch").onclick = () => {
+  const text = $("batchText").value;
+  if (addToQueue(H.extractUrls(text), text)) $("batchText").value = "";
+};
+$("btnAddCurrent").onclick = () => {
+  refreshDetect();
+  const u = $("url").value.trim();
+  if (!detect(u)) { queueStatus("alert", "Paste a supported video link in the box above first.", "err"); return; }
+  addToQueue([u], "");
+};
+
+function renderQueue() {
+  const s = H.queueSummary(queue);
+  $("queueCount").textContent = s.total
+    ? `${s.total} queued · ${s.ready} ready · ${s.failed} failed · ${s.waiting + s.fetching} to go`
+    : "";
+  $("btnFetchQueue").disabled = queueRunning || !queue.some(it => it.status === "waiting");
+  $("btnRetryFailed").disabled = queueRunning || !s.failed;
+  $("btnClearDone").disabled = queueRunning || !(s.ready || s.failed);
+  $("btnStopQueue").classList.toggle("hidden", !queueRunning);
+  const list = $("queueList");
+  if (!queue.length) {
+    list.innerHTML = `<div class="empty">${icon("queue", 19)}<span>The queue is empty. Paste several links above and add them — handy when someone sends you a whole thread of videos.</span></div>`;
+    return;
+  }
+  list.innerHTML = queue.map((it, i) => {
+    let actions = "";
+    if (it.status === "ready") {
+      const rec = H.pickFormat(it.formats || [], preset);
+      const recLabel = rec >= 0 ? it.formats[rec].label : "";
+      actions = `<button class="mini primary" data-act="download" data-i="${i}">${icon("download", 15)} Download${recLabel ? " · " + escapeHtml(recLabel.split("·")[0].trim()) : ""}</button>` +
+        `<button class="mini" data-act="options" data-i="${i}">${icon("film", 15)} All options</button>`;
+    } else if (it.status === "failed") {
+      actions = `<button class="mini" data-act="retry" data-i="${i}">${icon("refresh", 15)} Retry</button>`;
+    }
+    actions += `<button class="mini icon-only" data-act="copy" data-i="${i}" aria-label="Copy link">${icon("copy", 15)}</button>` +
+      `<button class="mini icon-only" data-act="remove" data-i="${i}" aria-label="Remove from queue" ${it.status === "fetching" ? "disabled" : ""}>${icon("trash", 15)}</button>`;
+    return `<div class="q-item ${it.status}"><span class="plat-ic">${icon(PLAT_ICON[it.platform], 18)}</span>` +
+      `<div class="q-main"><div class="q-title"></div><div class="q-meta"></div><div class="q-actions">${actions}</div></div>` +
+      `<span class="state ${it.status}">${it.status === "fetching" ? icon("spinner", 12, "spin") + " " : ""}${STATE_LABEL[it.status]}</span></div>`;
+  }).join("");
+  list.querySelectorAll(".q-item").forEach((el, i) => {
+    el.querySelector(".q-title").textContent = queue[i].title || shortUrl(queue[i].url);
+    const it = queue[i], plat = H.platformById(it.platform);
+    let meta = plat.name + " · " + H.linkKind(it.url);
+    if (it.duration) meta += " · " + H.formatDuration(it.duration);
+    if (it.status === "failed" && it.errorTitle) meta += " · " + it.errorTitle;
+    if (it.status === "ready") meta += " · download options kept for this visit";
+    el.querySelector(".q-meta").textContent = meta;
+  });
+  list.querySelectorAll("[data-act]").forEach(b => {
+    b.onclick = () => queueAction(b.dataset.act, Number(b.dataset.i));
+  });
+}
+function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+async function queueAction(act, i) {
+  const it = queue[i];
+  if (!it) return;
+  if (act === "remove") { queue.splice(i, 1); renderQueue(); }
+  else if (act === "copy") copyLink(it.url);
+  else if (act === "retry") { it.status = "waiting"; it.errorKind = ""; it.errorTitle = ""; renderQueue(); runQueue(); }
+  else if (act === "options") {
+    showResult({ title: it.title, duration: it.duration, thumbnail: it.thumbnail, formats: it.formats }, it.url);
+    $("resultCard").scrollIntoView({ behavior: "smooth" });
+  } else if (act === "download") {
+    const rec = H.pickFormat(it.formats || [], preset);
+    if (rec < 0) return;
+    const f = it.formats[rec];
+    recordHistory({ url: it.url, title: it.title, status: "downloaded", formatLabel: f.label, duration: it.duration });
+    window.location.href = `${server()}/api/download?url=${encodeURIComponent(it.url)}&format=${encodeURIComponent(f.id)}`;
+  }
+}
+
+async function copyLink(u) {
+  try {
+    await navigator.clipboard.writeText(u);
+    queueStatus("checkCircle", "Link copied.", "ok");
+  } catch (e) {
+    queueStatus("info", "Your browser would not copy automatically — the link is: " + u);
+  }
+}
+
+/* Sequential on purpose: the free server handles one fetch at a
+   time well, and a blocked platform must not stall the rest. */
+async function runQueue() {
+  if (queueRunning) return;
+  if (!queue.some(it => it.status === "waiting")) return;
+  queueRunning = true; queueStop = false;
+  renderQueue();
+  while (!queueStop) {
+    const it = queue.find(x => x.status === "waiting");
+    if (!it) break;
+    it.status = "fetching"; renderQueue();
+    const done = H.queueSummary(queue);
+    queueStatus("spinner", `Fetching ${done.ready + done.failed + 1} of ${done.total} — ${H.platformById(it.platform).name} link…`);
+    $("queueStatus").querySelector("svg").classList.add("spin");
+    try {
+      const d = await fetchInfo(it.url);
+      it.status = "ready"; it.title = d.title || ""; it.duration = d.duration || null;
+      it.formats = d.formats || []; it.thumbnail = d.thumbnail || "";
+      recordHistory({ url: it.url, title: d.title, status: "ready", duration: d.duration });
+    } catch (e) {
+      const c = H.classifyError(e && e.message, it.platform);
+      it.status = "failed"; it.errorKind = c.kind; it.errorTitle = c.title;
+      recordHistory({ url: it.url, status: "failed", errorKind: c.kind });
+    }
+    renderQueue();
+  }
+  queueRunning = false;
+  const s = H.queueSummary(queue);
+  if (queueStop && s.waiting) queueStatus("info", `Stopped — ${s.waiting} link${s.waiting === 1 ? "" : "s"} still waiting. Fetch all resumes where it left off.`);
+  else queueStatus(s.failed ? "alert" : "checkCircle",
+    `Queue done: ${s.ready} ready${s.failed ? `, ${s.failed} failed (reason on each card — retry any of them)` : ""}.`,
+    s.failed ? "err" : "ok");
+  renderQueue();
+}
+$("btnFetchQueue").onclick = runQueue;
+$("btnStopQueue").onclick = () => { queueStop = true; queueStatus("info", "Stopping after the current video…"); };
+$("btnRetryFailed").onclick = () => {
+  queue.forEach(it => { if (it.status === "failed") { it.status = "waiting"; it.errorKind = ""; it.errorTitle = ""; } });
+  renderQueue(); runQueue();
+};
+$("btnClearDone").onclick = () => {
+  queue = queue.filter(it => it.status === "waiting" || it.status === "fetching");
+  renderQueue();
+  queueStatus("checkCircle", "Finished items cleared from the queue. History below keeps the record.", "ok");
+};
+
+/* ---- History ---- */
+function renderHistory() {
+  $("historyFilters").innerHTML = HISTORY_FILTERS.map(f => {
+    const n = f.id === "all" ? history.length : history.filter(e => e.status === f.id).length;
+    return `<button class="filter${f.id === historyFilter ? " on" : ""}" data-filter="${f.id}" aria-pressed="${f.id === historyFilter}">${f.name} · ${n}</button>`;
+  }).join("");
+  $("historyFilters").querySelectorAll("[data-filter]").forEach(b => {
+    b.onclick = () => { historyFilter = b.dataset.filter; renderHistory(); };
+  });
+  $("historyCount").textContent = history.length ? `last ${history.length}, this browser only` : "";
+  $("btnClearHistory").disabled = !history.length;
+  const rows = H.filterHistory(history, historyFilter);
+  const list = $("historyList");
+  if (!rows.length) {
+    list.innerHTML = `<div class="empty">${icon("history", 19)}<span>${history.length
+      ? "Nothing in history matches that filter yet."
+      : "Nothing here yet. Videos you fetch — ready, downloaded or failed — will be listed here so you can refetch them without hunting for the link again."}</span></div>`;
+    return;
+  }
+  list.innerHTML = rows.map((e) => {
+    const i = history.indexOf(e);
+    return `<div class="q-item ${e.status}"><span class="plat-ic">${icon(PLAT_ICON[e.platform], 18)}</span>` +
+      `<div class="q-main"><div class="q-title"></div><div class="q-meta"></div>` +
+      `<div class="q-actions"><button class="mini" data-hact="refetch" data-i="${i}">${icon("refresh", 15)} Fetch again</button>` +
+      `<button class="mini icon-only" data-hact="copy" data-i="${i}" aria-label="Copy link">${icon("copy", 15)}</button>` +
+      `<button class="mini icon-only" data-hact="remove" data-i="${i}" aria-label="Remove from history">${icon("trash", 15)}</button></div></div>` +
+      `<span class="state ${e.status}">${STATE_LABEL[e.status]}</span></div>`;
+  }).join("");
+  list.querySelectorAll(".q-item").forEach((el, ri) => {
+    const e = rows[ri], plat = H.platformById(e.platform);
+    el.querySelector(".q-title").textContent = e.title || shortUrl(e.url);
+    let meta = plat.name + " · " + H.relativeTime(e.at);
+    if (e.duration) meta += " · " + H.formatDuration(e.duration);
+    if (e.status === "downloaded" && e.formatLabel) meta += " · " + e.formatLabel;
+    if (e.status === "failed" && e.errorKind) meta += " · " + e.errorKind;
+    el.querySelector(".q-meta").textContent = meta;
+  });
+  list.querySelectorAll("[data-hact]").forEach(b => {
+    b.onclick = () => {
+      const e = history[Number(b.dataset.i)];
+      if (!e) return;
+      if (b.dataset.hact === "remove") { history.splice(Number(b.dataset.i), 1); saveHistory(); renderHistory(); }
+      else if (b.dataset.hact === "copy") copyLink(e.url);
+      else { $("url").value = e.url; refreshDetect(); window.scrollTo({ top: 0, behavior: "smooth" }); $("btnFetch").click(); }
+    };
+  });
+}
+$("btnClearHistory").onclick = () => {
+  history = []; saveHistory(); renderHistory();
+  queueStatus("checkCircle", "History cleared from this browser.", "ok");
+};
+queueStatus("info", "Add links to build a queue, or fetch one at a time above — either way it lands in history.");
+renderQueue();
+renderHistory();
 
 /* Shared / deep links: ?url=… or share-target ?text=… prefill. */
 (function prefill() {

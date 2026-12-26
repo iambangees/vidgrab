@@ -139,6 +139,122 @@
       detail: "The exact reason was not clear from the server's reply. It may be private, age-gated, removed, or the platform may be rate-limiting. The raw message is kept below for honesty." };
   }
 
+  /* ---- Queue + history (Day 2) ----
+     Batch paste: every supported link in a blob of share text,
+     in order, duplicates removed. Unsupported links are counted
+     by the caller via countUrls so nothing vanishes silently. */
+  function extractUrls(text) {
+    if (!text) return [];
+    var matches = String(text).match(/https?:\/\/[^\s<>"']+/gi) || [];
+    var out = [], seen = {};
+    for (var i = 0; i < matches.length; i++) {
+      var u = matches[i].replace(/[)\].,;!?]+$/, "");
+      if (!detect(u)) continue;
+      var key = urlKey(u);
+      if (seen[key]) continue;
+      seen[key] = true; out.push(u);
+    }
+    return out;
+  }
+  function countUrls(text) {
+    if (!text) return 0;
+    return (String(text).match(/https?:\/\/[^\s<>"']+/gi) || []).length;
+  }
+
+  /* Dedupe key: same video shared with tracking junk or a fragment
+     is still the same video. Only utm_* params and the fragment go;
+     everything else (video ids in the query) is kept. */
+  function urlKey(u) {
+    var s = String(u || "").trim().split("#")[0];
+    var q = s.indexOf("?");
+    if (q >= 0) {
+      var base = s.slice(0, q);
+      var keep = s.slice(q + 1).split("&").filter(function (p) {
+        return p && !/^utm_/i.test(p);
+      });
+      s = keep.length ? base + "?" + keep.join("&") : base;
+    }
+    return s.replace(/\/+$/, "").toLowerCase();
+  }
+
+  var HISTORY_CAP = 30;
+  var HISTORY_STATUSES = ["ready", "downloaded", "failed"];
+
+  function cleanText(v, max) {
+    return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max || 160);
+  }
+
+  /* One history entry. Only facts the server actually returned
+     (title/duration) or the plain error kind — nothing invented.
+     Stored in this browser only; the UI says so. */
+  function makeHistoryEntry(input) {
+    input = input || {};
+    var url = cleanText(input.url, 500);
+    if (!url || !detect(url)) return null;
+    var status = HISTORY_STATUSES.indexOf(input.status) >= 0 ? input.status : "ready";
+    return {
+      url: url,
+      platform: detect(url),
+      title: cleanText(input.title, 160),
+      status: status,
+      errorKind: status === "failed" ? cleanText(input.errorKind, 30) : "",
+      formatLabel: cleanText(input.formatLabel, 80),
+      duration: (typeof input.duration === "number" && input.duration > 0) ? Math.round(input.duration) : null,
+      at: (typeof input.at === "number" && input.at > 0) ? input.at : Date.now()
+    };
+  }
+
+  /* Newest first, one entry per video (a refetch moves it to the
+     top with its freshest state), capped so storage stays small. */
+  function addHistory(list, entry, cap) {
+    if (!entry) return (list || []).slice();
+    var key = urlKey(entry.url);
+    var out = [entry].concat((list || []).filter(function (e) {
+      return e && urlKey(e.url) !== key;
+    }));
+    return out.slice(0, cap || HISTORY_CAP);
+  }
+
+  /* Validate whatever came out of localStorage — old or hand-edited
+     data must never break the page. */
+  function parseHistory(json) {
+    var arr;
+    try { arr = JSON.parse(json || "[]"); } catch (e) { return []; }
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < HISTORY_CAP; i++) {
+      var e = makeHistoryEntry(arr[i]);
+      if (e) out.push(e);
+    }
+    return out;
+  }
+
+  function filterHistory(list, filter) {
+    if (!filter || filter === "all") return (list || []).slice();
+    return (list || []).filter(function (e) { return e.status === filter; });
+  }
+
+  function queueSummary(items) {
+    var s = { total: 0, waiting: 0, fetching: 0, ready: 0, failed: 0 };
+    (items || []).forEach(function (it) {
+      s.total++;
+      if (s.hasOwnProperty(it.status)) s[it.status]++;
+    });
+    return s;
+  }
+
+  function relativeTime(at, now) {
+    var diff = Math.max(0, (now || Date.now()) - at);
+    var mins = Math.floor(diff / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return mins + (mins === 1 ? " min ago" : " mins ago");
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + (hrs === 1 ? " hr ago" : " hrs ago");
+    var days = Math.floor(hrs / 24);
+    if (days < 30) return days + (days === 1 ? " day ago" : " days ago");
+    return new Date(at).toISOString().slice(0, 10);
+  }
+
   function formatDuration(sec) {
     if (!sec && sec !== 0) return "";
     sec = Math.round(sec);
@@ -151,6 +267,11 @@
     PLATFORMS: PLATFORMS, PRESETS: PRESETS,
     platformById: platformById, extractUrl: extractUrl, detect: detect,
     linkKind: linkKind, formatHeight: formatHeight, pickFormat: pickFormat,
-    classifyError: classifyError, formatDuration: formatDuration
+    classifyError: classifyError, formatDuration: formatDuration,
+    extractUrls: extractUrls, countUrls: countUrls, urlKey: urlKey,
+    makeHistoryEntry: makeHistoryEntry, addHistory: addHistory,
+    parseHistory: parseHistory, filterHistory: filterHistory,
+    queueSummary: queueSummary, relativeTime: relativeTime,
+    HISTORY_CAP: HISTORY_CAP
   };
 });
