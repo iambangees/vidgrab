@@ -66,4 +66,43 @@ eq(H.formatDuration(3661), '1:01:01');
 eq(H.formatDuration(0), '0:00');
 eq(H.formatDuration(null), '');
 
+// queue: batch extraction, dedupe, unsupported counting
+const batch = 'one https://x.com/a/status/1 two https://x.com/a/status/1?utm_source=share ' +
+  'https://example.com/nope https://youtu.be/abc, and https://www.tiktok.com/@a/video/9.';
+eq(JSON.stringify(H.extractUrls(batch)),
+  JSON.stringify(['https://x.com/a/status/1', 'https://youtu.be/abc', 'https://www.tiktok.com/@a/video/9']));
+eq(H.countUrls(batch), 5);
+eq(H.extractUrls('nothing here').length, 0);
+eq(H.urlKey('https://X.com/A/status/1/?utm_medium=x#frag'), 'https://x.com/a/status/1');
+eq(H.urlKey('https://youtube.com/watch?v=abc&utm_source=s'), 'https://youtube.com/watch?v=abc');
+ok(H.urlKey('https://youtube.com/watch?v=abc') !== H.urlKey('https://youtube.com/watch?v=xyz'), 'video id kept in key');
+
+// history: entry validation, dedupe-to-top, cap, parse garbage, filters
+eq(H.makeHistoryEntry({ url: 'https://example.com/x' }), null);
+eq(H.makeHistoryEntry({ url: 'https://x.com/a/status/1', status: 'bogus' }).status, 'ready');
+const e1 = H.makeHistoryEntry({ url: 'https://x.com/a/status/1', title: '  Hello   world ', status: 'ready', duration: 65.4, at: 1000 });
+eq(e1.title, 'Hello world'); eq(e1.duration, 65); eq(e1.platform, 'x');
+let hist = H.addHistory([], e1);
+hist = H.addHistory(hist, H.makeHistoryEntry({ url: 'https://youtu.be/abc', status: 'failed', errorKind: 'blocked', at: 2000 }));
+eq(hist.length, 2); eq(hist[0].platform, 'youtube');
+hist = H.addHistory(hist, H.makeHistoryEntry({ url: 'https://x.com/a/status/1?utm_source=z', status: 'downloaded', formatLabel: '720p', at: 3000 }));
+eq(hist.length, 2, 'refetch dedupes'); eq(hist[0].status, 'downloaded');
+let capped = [];
+for (let i = 0; i < 40; i++) capped = H.addHistory(capped, H.makeHistoryEntry({ url: 'https://x.com/a/status/' + i, at: i }));
+eq(capped.length, H.HISTORY_CAP);
+eq(H.parseHistory('not json').length, 0);
+eq(H.parseHistory('[{"url":"https://example.com"},{"url":"https://x.com/a/status/1","status":"failed"}]').length, 1);
+eq(H.filterHistory(hist, 'all').length, 2);
+eq(H.filterHistory(hist, 'failed').length, 1);
+eq(H.filterHistory(hist, 'ready').length, 0);
+
+// queue summary + relative time
+const qs = H.queueSummary([{ status: 'waiting' }, { status: 'ready' }, { status: 'ready' }, { status: 'failed' }, { status: 'fetching' }]);
+eq(qs.total, 5); eq(qs.ready, 2); eq(qs.waiting, 1); eq(qs.fetching, 1);
+const now = 1700000000000;
+eq(H.relativeTime(now - 30000, now), 'just now');
+eq(H.relativeTime(now - 5 * 60000, now), '5 mins ago');
+eq(H.relativeTime(now - 3 * 3600000, now), '3 hrs ago');
+eq(H.relativeTime(now - 2 * 86400000, now), '2 days ago');
+
 console.log(`VidGrab unit tests passed (${n} assertions)`);

@@ -10,7 +10,7 @@ Browsers cannot pull video files from those platforms directly (signed URLs + CO
 
 ## Parts
 
-- `site/` — the static page (GitHub Pages). Smart paste (clipboard button, share-text cleanup, share-target/deep-link prefill) → platform detection with honest per-platform status → quality presets (Best / Balanced ≤720p / Data saver ≤480p / Smallest) highlight the matching format → download buttons stream the file from your server. A server wake-up pill pings `/health` on load so free-tier cold starts are explained, not silent. The server address is set once in the page's settings card and remembered in your browser.
+- `site/` — the static page (GitHub Pages). Smart paste (clipboard button, share-text cleanup, share-target/deep-link prefill) → platform detection with honest per-platform status → quality presets (Best / Balanced ≤720p / Data saver ≤480p / Smallest) highlight the matching format → download buttons stream the file from your server. A server wake-up pill pings `/health` on load so free-tier cold starts are explained, not silent. A queue takes several links at once (share text cleaned, duplicates removed), fetches them one by one with per-item status, plain failure reasons and retry, and keeps ready download options for the visit; history (last 30, ready/downloaded/failed with filters) lives in the browser only and can be cleared any time. The server address is set once in the page's settings card and remembered in your browser.
 - `server/` — a tiny Node server wrapping [yt-dlp](https://github.com/yt-dlp/yt-dlp):
   - `GET /health`
   - `GET /api/info?url=…` → title, thumbnail, duration, MP4 format list

@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => { let p = decodeURIComponent(req.
     const u = req.url();
     if (u.includes('onrender.com/health')) return req.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, service: 'vidgrab' }) });
     if (u.includes('onrender.com/api/info')) {
-      const body = infoMode === 'ok'
+      const body = (infoMode === 'ok' && !decodeURIComponent(u).includes('youtube.com'))
         ? { ok: true, title: 'Test video', thumbnail: '', duration: 125, formats: [
             { id: 'best', label: 'Best quality (MP4, with audio)' },
             { id: '22', label: '720p MP4 · ~18 MB · with audio' },
@@ -90,6 +90,58 @@ const server = http.createServer((req, res) => { let p = decodeURIComponent(req.
   assert(/blocked the server/.test(m) && /home connection/.test(m) && /Retry fetch/.test(m), 'error card: ' + m);
   assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(m), 'emoji in error card');
   await page.screenshot({ path: path.join(__dirname, 'test-screenshot-desktop.png'), fullPage: true });
+  // queue: batch paste dedupes, unsupported ignored, fetch runs in order,
+  // a blocked YouTube link fails alone with a plain reason + retry
+  infoMode = 'ok';
+  await page.evaluate(() => {
+    document.getElementById('batchText').value =
+      'first https://x.com/someone/status/111 then https://x.com/someone/status/111?utm_source=share ' +
+      'https://example.com/nope https://www.youtube.com/watch?v=blocked1 and https://fb.watch/abc123';
+  });
+  await page.click('#btnAddBatch');
+  m = await page.evaluate(() => ({
+    items: document.querySelectorAll('#queueList .q-item').length,
+    status: document.getElementById('queueStatus').innerText,
+    count: document.getElementById('queueCount').innerText
+  }));
+  assert(m.items === 3, 'queue dedupe/unsupported: ' + JSON.stringify(m));
+  assert(/Added 3/.test(m.status) && /unsupported/.test(m.status), 'queue add status: ' + m.status);
+  await page.click('#btnFetchQueue');
+  await page.waitForFunction(() => /Queue done/.test(document.getElementById('queueStatus').innerText), { timeout: 10000 });
+  m = await page.evaluate(() => ({
+    states: [...document.querySelectorAll('#queueList .state')].map(e => e.textContent.trim()),
+    queueText: document.getElementById('queueList').innerText,
+    history: document.querySelectorAll('#historyList .q-item').length,
+    filters: document.getElementById('historyFilters').innerText,
+    stopVisible: getComputedStyle(document.getElementById('btnStopQueue')).display !== 'none'
+  }));
+  assert(!m.stopVisible, 'stop button hidden when queue idle');
+  assert(JSON.stringify(m.states) === JSON.stringify(['Ready', 'Failed', 'Ready']), 'queue states ' + m.states);
+  assert(/blocked the server/.test(m.queueText) && /Retry/.test(m.queueText), 'failed item reason+retry: ' + m.queueText);
+  assert(/Download/.test(m.queueText) && /All options/.test(m.queueText), 'ready item actions');
+  assert(m.history >= 3 && /Failed/.test(m.filters), 'history recorded: ' + m.history + ' ' + m.filters);
+  assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(m.queueText), 'emoji in queue');
+  // history filter: failed only
+  await page.click('[data-filter="failed"]');
+  m = await page.evaluate(() => [...document.querySelectorAll('#historyList .state')].map(e => e.textContent.trim()));
+  assert(m.length >= 1 && m.every(s => s === 'Failed'), 'history failed filter ' + m);
+  await page.click('[data-filter="all"]');
+  await page.evaluate(() => document.getElementById('queueCard').scrollIntoView());
+  await new Promise(r => setTimeout(r, 300));
+  await page.screenshot({ path: path.join(__dirname, 'test-screenshot-queue.png') });
+  // history survives reload; queue (session formats) does not pretend to
+  await page.reload({ waitUntil: 'networkidle0' });
+  m = await page.evaluate(() => ({
+    history: document.querySelectorAll('#historyList .q-item').length,
+    queueEmpty: /queue is empty/.test(document.getElementById('queueList').innerText),
+    stored: JSON.parse(localStorage.getItem('vidgrab-history') || '[]').length
+  }));
+  assert(m.history >= 3 && m.stored >= 3, 'history persisted ' + JSON.stringify(m));
+  assert(m.queueEmpty, 'queue empty after reload');
+  // clear history works
+  await page.click('#btnClearHistory');
+  m = await page.evaluate(() => document.getElementById('historyList').innerText);
+  assert(/Nothing here yet/.test(m), 'history cleared: ' + m);
   await page.setViewport({ width: 360, height: 740 });
   await new Promise(r => setTimeout(r, 300));
   m = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth }));
@@ -97,5 +149,5 @@ const server = http.createServer((req, res) => { let p = decodeURIComponent(req.
   await page.screenshot({ path: path.join(__dirname, 'test-screenshot-mobile.png'), fullPage: true });
   assert(!errors.length, errors.join('; '));
   await browser.close(); server.close();
-  console.log('VidGrab browser tests passed (zero-emoji DOM, smart paste, honest status, presets, error reasons, responsive)');
+  console.log('VidGrab browser tests passed (zero-emoji DOM, smart paste, honest status, presets, error reasons, queue+history, responsive)');
 })().catch(e => { console.error(e); server.close(); process.exit(1); });
