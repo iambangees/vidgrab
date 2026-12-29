@@ -221,6 +221,36 @@
     color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:10px}
   .empty .ic{color:var(--accent);margin-top:2px;flex:none}
 
+  /* server switcher + resilience */
+  .active-server{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:14px;margin-top:14px;
+    border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.06)}
+  .active-server .plat-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;
+    background:linear-gradient(140deg,rgba(255,138,92,.3),rgba(255,77,94,.3));border:1px solid rgba(255,77,94,.45)}
+  .active-server b{font-size:15px;overflow-wrap:anywhere}
+  .active-server .q-meta{margin-top:1px}
+  .kind-tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin-left:auto}
+  .kind-tag.builtin{color:var(--ok);border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.09)}
+  .kind-tag.home{color:#ffbe5c;border-color:rgba(255,190,92,.5);background:rgba(255,190,92,.09)}
+  .server-list{margin-top:10px;display:grid;gap:9px}
+  .server-row{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border:1px solid var(--line);border-radius:14px;background:rgba(10,11,14,.45)}
+  .server-row.on{border-color:rgba(94,234,212,.55);background:rgba(94,234,212,.05)}
+  .server-row .plat-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .server-add{display:grid;gap:9px;margin-top:12px}
+  @media (min-width:560px){.server-add{grid-template-columns:1fr 1.6fr}}
+  .server-add .field input{padding-left:42px}
+  .server-add input.server{margin-top:0}
+  .patience-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  @media (max-width:520px){.patience-grid{grid-template-columns:1fr}}
+  .routes{margin-top:16px}
+  .route-tabs{display:flex;gap:7px;flex-wrap:wrap}
+  .route-panel{margin-top:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(10,11,14,.45);animation:rise .35s cubic-bezier(.22,.8,.32,1) both}
+  .route-panel ol.steps{margin-top:4px}
+  code.cmd{display:block;margin-top:10px;padding:11px 13px;border-radius:11px;background:rgba(0,0,0,.5);border:1px solid var(--line);
+    font-size:12.5px;line-height:1.7;overflow-x:auto;white-space:pre;color:#ffd9d4}
+  .cancel-row{margin-top:10px}
+  .cancel-row.hidden{display:none}
+
   .bangees-more{margin-top:48px;background:rgba(8,18,38,.88);color:#e8eefc;padding:24px 16px 28px;text-align:center;
     font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;border-top:1px solid rgba(255,255,255,.08)}
   .bangees-more nav{font-size:15px;line-height:2}
@@ -298,6 +328,9 @@
     </div>
     <div><span class="server-pill waking" id="serverPill"><span class="dot"></span><span id="serverPillText">Checking the download server…</span></span></div>
     <p class="note status-line" id="status" role="status" aria-live="polite"></p>
+    <div class="cancel-row hidden" id="cancelRow">
+      <button class="ghost" id="btnCancelFetch"><span data-icon="stop" data-icon-size="17"></span> Cancel fetch</button>
+    </div>
     <div class="err-card hidden" id="errCard" role="alert"></div>
   </div>
 
@@ -341,22 +374,43 @@
   </div>
 
   <div class="card rise d3" id="serverCard">
-    <h3><span data-icon="gear" data-icon-size="21"></span> Download server</h3>
-    <p class="note">Browsers can't pull videos off those platforms directly — a tiny server does the fetching. This page comes pre-connected to the project's own server, so downloads work straight away (first fetch after a quiet spell can take ~30–60 seconds while the free server wakes up). Prefer running your own? The server code is in this project's repo — deploy it and paste its address here instead.</p>
-    <div class="field">
-      <span class="field-ic" data-icon="server" data-icon-size="19"></span>
-      <input class="server" id="serverUrl" placeholder="Pre-connected — only change this to use your own server" aria-label="Download server address">
+    <h3><span data-icon="server" data-icon-size="21"></span> Download server</h3>
+    <p class="note">Browsers can't pull videos off those platforms directly — a tiny server does the fetching. This page comes pre-connected to the project's own server, so downloads work straight away. You can also save servers you run yourself and switch between them here; the list lives in this browser only. Honest note: a cloud server of your own is still a datacenter address, so YouTube and TikTok may block it too — a server on your home connection is the one that helps there, and even that is never a guarantee.</p>
+    <div class="active-server" id="activeServer" aria-live="polite"></div>
+
+    <div class="q-head">
+      <h4><span data-icon="swap" data-icon-size="18"></span> Your servers</h4>
+      <span class="count" id="serverCount"></span>
+    </div>
+    <div class="server-list" id="serverList"></div>
+
+    <div class="server-add">
+      <div class="field">
+        <span class="field-ic" data-icon="home" data-icon-size="18"></span>
+        <input id="serverName" placeholder="Name (optional) — e.g. Home PC" aria-label="Server name, optional" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="field-ic" data-icon="server" data-icon-size="19"></span>
+        <input class="server" id="serverUrl" placeholder="Server address — e.g. my-vidgrab.onrender.com or 192.168.1.20:3000" aria-label="Download server address" autocomplete="off" spellcheck="false">
+      </div>
     </div>
     <div class="btn-row">
-      <button class="ghost" id="btnSaveServer"><span data-icon="save" data-icon-size="18"></span> Save server</button>
+      <button class="ghost" id="btnSaveServer"><span data-icon="save" data-icon-size="18"></span> Save &amp; switch</button>
       <button class="ghost" id="btnTestServer"><span data-icon="plug" data-icon-size="18"></span> Test connection</button>
     </div>
     <p class="note status-line" id="serverStatus" role="status" aria-live="polite"></p>
-    <ol class="steps">
-      <li><b>To run your own server:</b> open the <a href="https://github.com/iambangees/vidgrab" target="_blank" rel="noopener">VidGrab repo <span data-icon="external" data-icon-size="14"></span></a> <span data-icon="arrowRight" data-icon-size="15"></span> the <b>server/</b> folder has everything, including a Dockerfile.</li>
-      <li>Deploy it free: Render <span data-icon="arrowRight" data-icon-size="15"></span> New <span data-icon="arrowRight" data-icon-size="15"></span> Web Service <span data-icon="arrowRight" data-icon-size="15"></span> point it at the repo's server folder (Docker) <span data-icon="arrowRight" data-icon-size="15"></span> Deploy.</li>
-      <li>Copy the service URL, paste it above, save. The page will use yours instead of the built-in one.</li>
-    </ol>
+
+    <div class="presets">
+      <div class="presets-label"><span data-icon="timer" data-icon-size="16"></span> Fetch patience</div>
+      <div class="patience-grid" id="patienceGrid" role="radiogroup" aria-label="How long a fetch may take before VidGrab gives up"></div>
+      <p class="note" style="margin-top:9px">If a fetch passes your patience limit, VidGrab stops waiting and says so plainly — the link is not proven bad, and you can cancel any fetch sooner. The limit covers waking the server plus asking for the video.</p>
+    </div>
+
+    <div class="routes">
+      <div class="presets-label"><span data-icon="rocket" data-icon-size="16"></span> Run your own server</div>
+      <div class="route-tabs" id="routeTabs" role="group" aria-label="Server setup routes"></div>
+      <div class="route-panel" id="routePanel"></div>
+    </div>
   </div>
 
   <div class="fair rise d4">
@@ -373,7 +427,6 @@ const icon = VidGrabIcons.icon;
 const $ = (id) => document.getElementById(id);
 const DEFAULT_SERVER = "https://vidgrab-server-139k.onrender.com";
 const server = () => (localStorage.getItem("vidgrab-server") || DEFAULT_SERVER).replace(/\/$/, "");
-$("serverUrl").value = server();
 
 /* Status lines: same wording as before, with an icon prefix and tone. */
 function setStatus(el, iconName, text, tone) {
@@ -396,10 +449,43 @@ function renderPresets() {
   $("presetGrid").querySelectorAll(".preset").forEach((el, i) => {
     el.querySelector("b").textContent = H.PRESETS[i].name;
     el.querySelector("span").textContent = H.PRESETS[i].blurb;
-    el.onclick = () => { preset = el.dataset.preset; localStorage.setItem("vidgrab-preset", preset); renderPresets(); renderFormats(); };
+    el.onclick = () => { preset = el.dataset.preset; localStorage.setItem("vidgrab-preset", preset); renderPresets();
+ renderFormats(); };
   });
 }
 renderPresets();
+/* ---- Servers + resilience state (Day 3) ----
+   Active server stays in vidgrab-server (older versions' key);
+   the saved list and last health answers are this-browser only. */
+let savedServers = H.parseServers(localStorage.getItem("vidgrab-servers"), DEFAULT_SERVER);
+(function migrateServer() {
+  const cur = H.normalizeServerUrl(localStorage.getItem("vidgrab-server") || "");
+  if (cur && cur !== DEFAULT_SERVER && !savedServers.some(e => e.url === cur)) {
+    savedServers = H.addServer(savedServers, H.makeServerEntry("", cur, DEFAULT_SERVER));
+    saveServers();
+  }
+})();
+function saveServers() { try { localStorage.setItem("vidgrab-servers", JSON.stringify(savedServers)); } catch (e) {} }
+let healthMap = {};
+try { healthMap = JSON.parse(localStorage.getItem("vidgrab-health") || "{}") || {}; } catch (e) { healthMap = {}; }
+function recordHealth(url, ok, ms) {
+  healthMap[url] = { ok: !!ok, ms: Math.round(ms), at: Date.now() };
+  try { localStorage.setItem("vidgrab-health", JSON.stringify(healthMap)); } catch (e) {}
+}
+let patience = localStorage.getItem("vidgrab-patience") || "standard";
+if (!H.TIMEOUTS.some(t => t.id === patience)) patience = "standard";
+const timeoutSec = () => H.timeoutById(patience).seconds;
+function renderPatience() {
+  $("patienceGrid").innerHTML = H.TIMEOUTS.map(t =>
+    `<button class="preset${t.id === patience ? " on" : ""}" role="radio" aria-checked="${t.id === patience}" data-patience="${t.id}">${icon(t.icon, 20)}<b></b><span></span></button>`).join("");
+  $("patienceGrid").querySelectorAll(".preset").forEach((el, i) => {
+    el.querySelector("b").textContent = H.TIMEOUTS[i].name + " · " + H.TIMEOUTS[i].seconds + "s";
+    el.querySelector("span").textContent = H.TIMEOUTS[i].blurb;
+    el.onclick = () => { patience = el.dataset.patience; localStorage.setItem("vidgrab-patience", patience); renderPatience(); };
+  });
+}
+renderPatience();
+$("serverUrl").value = server();
 
 /* ---- Queue + history state ----
    Queue items live for this visit (their format lists come from
@@ -464,10 +550,38 @@ $("btnPaste").onclick = async () => {
   }
 };
 
-/* Server wake-up: ping /health on load with an honest timer, so a
+/* Server health: one /health round-trip with the patience limit.
+   The answer time is measured, never guessed, and remembered per
+   server so the switcher can show when each last answered. */
+async function healthCheck(url, externalSignal) {
+  const t0 = Date.now();
+  const ctrl = new AbortController();
+  const killer = setTimeout(() => ctrl.abort(), timeoutSec() * 1000);
+  const onAbort = () => ctrl.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) ctrl.abort();
+    else externalSignal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    const r = await fetch(url + "/health", { signal: ctrl.signal });
+    const d = await r.json().catch(() => ({}));
+    const ok = !!(r.ok && d.ok);
+    recordHealth(url, ok, Date.now() - t0);
+    return ok;
+  } catch (e) {
+    /* A user-cancelled fetch is not a failed server test. */
+    if (!(externalSignal && externalSignal.aborted)) recordHealth(url, false, Date.now() - t0);
+    return false;
+  } finally {
+    clearTimeout(killer);
+    if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+  }
+}
+
+/* Wake-up pill: ping /health on load with an honest timer, so a
    cold free-tier start is explained instead of looking broken. */
 let wakePromise = null;
-function wakeServer(manual) {
+function wakeServer(manual, externalSignal) {
   if (wakePromise) return wakePromise;
   const s = server(), pill = $("serverPill"), txt = $("serverPillText");
   const t0 = Date.now();
@@ -477,35 +591,167 @@ function wakeServer(manual) {
     const secs = Math.round((Date.now() - t0) / 1000);
     if (secs >= 4) txt.textContent = `Still waking the server… ${secs}s (free tier cold start, up to ~60s).`;
   }, 1000);
-  const ctrl = new AbortController();
-  const killer = setTimeout(() => ctrl.abort(), 75000);
-  wakePromise = fetch(s + "/health", { signal: ctrl.signal })
-    .then(r => r.json())
-    .then(d => {
-      const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
-      if (d.ok) { pill.className = "server-pill awake"; txt.textContent = `Server awake — answered in ${secs}s. Fetches should be quick now.`; }
-      else { pill.className = "server-pill down"; txt.textContent = "Server answered, but not as expected. Check the server card below."; }
-      return !!d.ok;
-    })
-    .catch(() => {
+  const run = healthCheck(s, externalSignal).then(ok => {
+    const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+    if (ok) { pill.className = "server-pill awake"; txt.textContent = `Server awake — answered in ${secs}s. Fetches should be quick now.`; }
+    else if (!(externalSignal && externalSignal.aborted)) {
       pill.className = "server-pill down";
       txt.textContent = "Could not reach the download server. It may still be waking — tap Wake the server to retry.";
-      return false;
-    })
-    .finally(() => { clearInterval(tick); clearTimeout(killer); wakePromise = null; });
-  return wakePromise;
+    }
+    renderServers();
+    return ok;
+  }).finally(() => { clearInterval(tick); if (wakePromise === run) wakePromise = null; });
+  wakePromise = run;
+  return run;
 }
 $("btnWake").onclick = () => wakeServer(true);
 
-$("btnSaveServer").onclick = () => { localStorage.setItem("vidgrab-server", $("serverUrl").value.trim()); setStatus($("serverStatus"), "checkCircle", "Saved", "ok"); wakeServer(true); };
-$("btnTestServer").onclick = async () => {
-  const s = server(); if (!s) { setStatus($("serverStatus"), "alert", "Save a server address first.", "err"); return; }
-  setStatus($("serverStatus"), "spinner", "Testing…");
-  $("serverStatus").querySelector("svg").classList.add("spin");
-  const ok = await wakeServer(true);
-  if (ok) setStatus($("serverStatus"), "checkCircle", "Connected — server is alive.", "ok");
-  else setStatus($("serverStatus"), "alert", "Could not reach that server. Check the address and that it is deployed.", "err");
+/* ---- Server switcher ---- */
+const KIND_LABEL = { builtin: "Built-in", home: "Home", yours: "Your server" };
+const KIND_ICON = { builtin: "cloud", home: "home", yours: "server" };
+function healthMeta(url) {
+  const h = healthMap[url];
+  if (!h) return "not tested yet in this browser";
+  return h.ok
+    ? `last answered in ${H.formatLatency(h.ms)} · ${H.relativeTime(h.at)}`
+    : `last test failed · ${H.relativeTime(h.at)}`;
+}
+function allServers() {
+  return [{ name: "Built-in server", url: DEFAULT_SERVER, kind: "builtin" }].concat(savedServers);
+}
+function renderServers() {
+  const active = server();
+  const act = allServers().find(e => e.url === active) ||
+    H.makeServerEntry("", active, DEFAULT_SERVER) || { name: H.serverHost(active), url: active, kind: "yours" };
+  const httpWarn = /^http:\/\//.test(act.url)
+    ? " Plain http: browsers may block it from this https page — an https tunnel address to the same machine works better."
+    : "";
+  $("activeServer").innerHTML =
+    `<span class="plat-ic">${icon(KIND_ICON[act.kind] || "server", 20)}</span>` +
+    `<div class="q-main"><b></b><div class="q-meta"></div></div>` +
+    `<span class="kind-tag ${act.kind}">${KIND_LABEL[act.kind]}</span>`;
+  $("activeServer").querySelector("b").textContent = "Active: " + act.name;
+  $("activeServer").querySelector(".q-meta").textContent =
+    H.serverHost(act.url) + " · " + healthMeta(act.url) + "." + httpWarn;
+  $("serverCount").textContent = savedServers.length
+    ? `${savedServers.length} saved in this browser`
+    : "built-in only — add your own below";
+  $("serverList").innerHTML = allServers().map((e, i) => {
+    const on = e.url === active;
+    return `<div class="server-row${on ? " on" : ""}"><span class="plat-ic">${icon(KIND_ICON[e.kind] || "server", 18)}</span>` +
+      `<div class="q-main"><div class="q-title"></div><div class="q-meta"></div>` +
+      `<div class="q-actions">` +
+      (on ? `<span class="state ready">${icon("check", 12)} Active</span>`
+          : `<button class="mini primary" data-sact="use" data-i="${i}">${icon("swap", 15)} Use this</button>`) +
+      `<button class="mini" data-sact="test" data-i="${i}">${icon("plug", 15)} Test</button>` +
+      (e.kind === "builtin" ? "" : `<button class="mini icon-only" data-sact="remove" data-i="${i}" aria-label="Remove saved server">${icon("trash", 15)}</button>`) +
+      `</div></div><span class="kind-tag ${e.kind}">${KIND_LABEL[e.kind]}</span></div>`;
+  }).join("");
+  $("serverList").querySelectorAll(".server-row").forEach((el, i) => {
+    const e = allServers()[i];
+    el.querySelector(".q-title").textContent = e.name;
+    el.querySelector(".q-meta").textContent = H.serverHost(e.url) + " · " + healthMeta(e.url);
+  });
+  $("serverList").querySelectorAll("[data-sact]").forEach(b => {
+    b.onclick = () => serverAction(b.dataset.sact, allServers()[Number(b.dataset.i)], b);
+  });
+}
+async function serverAction(act, entry, btn) {
+  if (!entry) return;
+  if (act === "use") switchServer(entry);
+  else if (act === "remove") {
+    savedServers = savedServers.filter(e => e.url !== entry.url);
+    saveServers(); renderServers();
+    setStatus($("serverStatus"), "checkCircle", `Removed ${entry.name} from this browser.`, "ok");
+  } else if (act === "test") {
+    btn.disabled = true;
+    setStatus($("serverStatus"), "spinner", `Testing ${entry.name} — a sleeping free server can take up to a minute…`);
+    $("serverStatus").querySelector("svg").classList.add("spin");
+    const ok = await healthCheck(entry.url);
+    renderServers();
+    if (ok) setStatus($("serverStatus"), "checkCircle", `${entry.name} answered in ${H.formatLatency(healthMap[entry.url].ms)}.`, "ok");
+    else setStatus($("serverStatus"), "alert", `Could not reach ${entry.name}. Check it is deployed and the address is right — nothing was switched.`, "err");
+  }
+}
+function switchServer(entry) {
+  localStorage.setItem("vidgrab-server", entry.url);
+  $("serverUrl").value = entry.url;
+  renderServers();
+  setStatus($("serverStatus"), "checkCircle", `Now using ${entry.name}. Waking it to check…`, "ok");
+  wakeServer(true);
+}
+$("btnSaveServer").onclick = () => {
+  const raw = $("serverUrl").value.trim();
+  const entry = H.makeServerEntry($("serverName").value, raw, DEFAULT_SERVER);
+  if (!entry) {
+    setStatus($("serverStatus"), "alert", "That does not look like a server address. Paste something like my-vidgrab.onrender.com or https://your-server.example.com — no spaces.", "err");
+    return;
+  }
+  if (entry.kind !== "builtin") { savedServers = H.addServer(savedServers, entry); saveServers(); }
+  $("serverName").value = "";
+  switchServer(entry.kind === "builtin" ? { name: "Built-in server", url: DEFAULT_SERVER, kind: "builtin" } : entry);
 };
+$("btnTestServer").onclick = async () => {
+  const raw = $("serverUrl").value.trim();
+  const url = raw ? H.normalizeServerUrl(raw) : server();
+  if (!url) { setStatus($("serverStatus"), "alert", "That address does not look right — check it and test again. Nothing was saved.", "err"); return; }
+  setStatus($("serverStatus"), "spinner", "Testing… a sleeping free server can take up to a minute.");
+  $("serverStatus").querySelector("svg").classList.add("spin");
+  const ok = await healthCheck(url);
+  renderServers();
+  if (ok) setStatus($("serverStatus"), "checkCircle", `Connected — answered in ${H.formatLatency(healthMap[url].ms)}. Save & switch to use it.`, "ok");
+  else setStatus($("serverStatus"), "alert", "Could not reach that server. Check the address and that it is deployed — nothing was saved or switched.", "err");
+};
+
+/* ---- Own-server setup routes (options depth, honest trade-offs) ---- */
+const ROUTES = [
+  { id: "render", name: "Render (free cloud)", iconName: "cloud",
+    note: "Easiest start. Free tier sleeps when quiet, so the first fetch can take 30–60 seconds — the wake pill explains it. Still a datacenter address: YouTube/TikTok may block it just like the built-in server.",
+    steps: [
+      "Open the <b>VidGrab repo</b> and fork or clone it to your GitHub.",
+      "Render: <b>New</b>, then <b>Web Service</b>, connect the repo, root directory <b>server</b>, environment <b>Docker</b>, create.",
+      "When it is live, copy its <b>https://…onrender.com</b> address into the box above and tap <b>Save &amp; switch</b>."
+    ] },
+  { id: "railway", name: "Railway (cloud)", iconName: "rocket",
+    note: "Also a datacenter address, with the same honest limit for YouTube/TikTok. Check Railway's current free/usage terms before deploying — pricing changes.",
+    steps: [
+      "Railway: <b>New Project</b>, then <b>Deploy from GitHub repo</b> and pick your VidGrab fork.",
+      "Set the root directory to <b>server</b> — it picks up the Dockerfile automatically.",
+      "Generate a public domain in the service settings, copy that address above and tap <b>Save &amp; switch</b>."
+    ] },
+  { id: "home", name: "Home machine (best for YouTube/TikTok)", iconName: "home",
+    note: "Fetches leave from your home connection, which platforms block far less often — still never a guarantee, and the machine must stay on. This page is https, so browsers may block a plain http://192.168… address: give the machine an https address with a tunnel (for example Cloudflare Tunnel or Tailscale Funnel) pointing at port 3000, and save that https address above.",
+    steps: [
+      "With Docker installed, from the repo folder run the two commands below.",
+      "No Docker? Install <b>yt-dlp</b> and <b>ffmpeg</b>, then run <b>cd server &amp;&amp; npm install &amp;&amp; node server.js</b>.",
+      "Point your https tunnel at <b>localhost:3000</b>, save the tunnel address above, and test it."
+    ],
+    cmd: "docker build -t vidgrab server/\ndocker run -p 3000:3000 vidgrab" }
+];
+let route = localStorage.getItem("vidgrab-route") || "render";
+if (!ROUTES.some(r => r.id === route)) route = "render";
+function renderRoutes() {
+  $("routeTabs").innerHTML = ROUTES.map(r =>
+    `<button class="filter${r.id === route ? " on" : ""}" data-route="${r.id}" aria-pressed="${r.id === route}">${icon(r.iconName, 15)} ${r.name}</button>`).join("");
+  $("routeTabs").querySelectorAll("[data-route]").forEach(b => {
+    b.onclick = () => { route = b.dataset.route; localStorage.setItem("vidgrab-route", route); renderRoutes(); };
+  });
+  const r = ROUTES.find(x => x.id === route);
+  $("routePanel").innerHTML =
+    `<p class="note"></p><ol class="steps">${r.steps.map(st => `<li>${st}</li>`).join("")}</ol>` +
+    (r.cmd ? `<code class="cmd"></code><div class="btn-row"><button class="ghost" id="btnCopyCmd">${icon("copy", 17)} Copy commands</button></div>` : "") +
+    `<p class="note" style="margin-top:10px">Server code: <a href="https://github.com/iambangees/vidgrab" target="_blank" rel="noopener">github.com/iambangees/vidgrab ${icon("external", 14)}</a> — the <b>server/</b> folder.</p>`;
+  $("routePanel").querySelector("p.note").textContent = r.note;
+  if (r.cmd) {
+    $("routePanel").querySelector("code.cmd").textContent = r.cmd;
+    $("btnCopyCmd").onclick = async () => {
+      try { await navigator.clipboard.writeText(r.cmd); setStatus($("serverStatus"), "checkCircle", "Commands copied.", "ok"); }
+      catch (e) { setStatus($("serverStatus"), "info", "Copy did not work in this browser — the commands are shown above."); }
+    };
+  }
+}
+renderRoutes();
+renderServers();
 
 function renderFormats() {
   if (!currentFormats) return;
@@ -539,13 +785,45 @@ function showError(err, pid) {
   setStatus($("status"), "alert", c.title + " — details below.", "err");
 }
 
-/* One server round-trip, shared by the single fetch and the queue. */
-async function fetchInfo(u) {
-  await wakeServer(false);
-  const r = await fetch(`${server()}/api/info?url=${encodeURIComponent(u)}`);
-  const d = await r.json().catch(() => { throw new Error("network error — server reply was not readable"); });
-  if (!d.ok) throw new Error(d.error || "server error");
-  return d;
+/* One server round-trip, shared by the single fetch and the queue.
+   Bounded by the patience preset (wake + fetch together), with an
+   elapsed ticker for honest stall wording and a cancel handle.
+   Timeout and cancel are distinct errors — neither is recorded
+   as the platform refusing the video. */
+let currentFetch = null;
+function cancelFetch() {
+  if (currentFetch && !currentFetch.reason) {
+    currentFetch.reason = "cancelled";
+    currentFetch.ctrl.abort();
+  }
+}
+$("btnCancelFetch").onclick = cancelFetch;
+async function fetchInfo(u, onElapsed) {
+  const ctrl = new AbortController();
+  const state = { ctrl, reason: null };
+  currentFetch = state;
+  const limit = timeoutSec();
+  const t0 = Date.now();
+  const killer = setTimeout(() => { state.reason = "timeout"; ctrl.abort(); }, limit * 1000);
+  const tick = onElapsed ? setInterval(() => onElapsed(Math.round((Date.now() - t0) / 1000), limit), 1000) : null;
+  const abortError = () => new Error(state.reason === "timeout"
+    ? `timed out after ${limit}s waiting for the download server`
+    : "fetch cancelled by user");
+  try {
+    await wakeServer(false, ctrl.signal);
+    if (ctrl.signal.aborted) throw abortError();
+    const r = await fetch(`${server()}/api/info?url=${encodeURIComponent(u)}`, { signal: ctrl.signal });
+    const d = await r.json().catch(() => { throw new Error("network error — server reply was not readable"); });
+    if (!d.ok) throw new Error(d.error || "server error");
+    return d;
+  } catch (e) {
+    if (ctrl.signal.aborted) throw abortError();
+    throw e;
+  } finally {
+    clearTimeout(killer);
+    if (tick) clearInterval(tick);
+    if (currentFetch === state) currentFetch = null;
+  }
 }
 
 function showResult(d, u) {
@@ -576,16 +854,25 @@ $("btnFetch").onclick = async () => {
   const btnIdle = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = icon("spinner", 19, "spin") + " Fetching…";
+  $("cancelRow").classList.remove("hidden");
   try {
-    const d = await fetchInfo(u);
+    const d = await fetchInfo(u, (secs, limit) => {
+      setStatus($("status"), "spinner", H.stallMessage(secs, limit, H.platformById(pid).name));
+      $("status").querySelector("svg").classList.add("spin");
+    });
     setStatus($("status"), "checkCircle", "Got it — the highlighted format matches your quality preset.", "ok");
     showResult(d, u);
     recordHistory({ url: u, title: d.title, status: "ready", duration: d.duration });
     $("resultCard").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
-    recordHistory({ url: u, status: "failed", errorKind: H.classifyError(e && e.message, pid).kind });
-    showError(e, pid);
+    if (H.classifyError(e && e.message, pid).kind === "cancelled") {
+      setStatus($("status"), "info", "Fetch cancelled — the link is kept above, try again any time.");
+    } else {
+      recordHistory({ url: u, status: "failed", errorKind: H.classifyError(e && e.message, pid).kind });
+      showError(e, pid);
+    }
   } finally {
+    $("cancelRow").classList.add("hidden");
     btn.disabled = false;
     btn.innerHTML = btnIdle;
   }
@@ -713,14 +1000,21 @@ async function runQueue() {
     queueStatus("spinner", `Fetching ${done.ready + done.failed + 1} of ${done.total} — ${H.platformById(it.platform).name} link…`);
     $("queueStatus").querySelector("svg").classList.add("spin");
     try {
-      const d = await fetchInfo(it.url);
+      const d = await fetchInfo(it.url, (secs, limit) => {
+        queueStatus("spinner", H.stallMessage(secs, limit, H.platformById(it.platform).name));
+        $("queueStatus").querySelector("svg").classList.add("spin");
+      });
       it.status = "ready"; it.title = d.title || ""; it.duration = d.duration || null;
       it.formats = d.formats || []; it.thumbnail = d.thumbnail || "";
       recordHistory({ url: it.url, title: d.title, status: "ready", duration: d.duration });
     } catch (e) {
       const c = H.classifyError(e && e.message, it.platform);
-      it.status = "failed"; it.errorKind = c.kind; it.errorTitle = c.title;
-      recordHistory({ url: it.url, status: "failed", errorKind: c.kind });
+      if (c.kind === "cancelled") {
+        it.status = "waiting"; /* stopped by the user, not a failure */
+      } else {
+        it.status = "failed"; it.errorKind = c.kind; it.errorTitle = c.title;
+        recordHistory({ url: it.url, status: "failed", errorKind: c.kind });
+      }
     }
     renderQueue();
   }
@@ -733,7 +1027,7 @@ async function runQueue() {
   renderQueue();
 }
 $("btnFetchQueue").onclick = runQueue;
-$("btnStopQueue").onclick = () => { queueStop = true; queueStatus("info", "Stopping after the current video…"); };
+$("btnStopQueue").onclick = () => { queueStop = true; cancelFetch(); queueStatus("info", "Stopping — the current video goes back to Waiting, nothing is marked failed."); };
 $("btnRetryFailed").onclick = () => {
   queue.forEach(it => { if (it.status === "failed") { it.status = "waiting"; it.errorKind = ""; it.errorTitle = ""; } });
   renderQueue(); runQueue();

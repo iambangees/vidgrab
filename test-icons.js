@@ -1,7 +1,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const I = require('./site/icons.js');
 assert(Object.keys(I.ICONS).length >= 20, 'registry size ' + Object.keys(I.ICONS).length);
-for (const n of ['downloadPlay','youtube','xBrand','tiktok','facebook','instagram','download','search','save','plug','checkCircle','alert','info','bulb','clock','gear','server','shield','arrowRight','spinner','link','film','external','grid','clipboard','crown','scale','leaf','feather','refresh','wifi','gauge','queue','history','trash','copy','plus','stop','layers','play','check'])
+for (const n of ['downloadPlay','youtube','xBrand','tiktok','facebook','instagram','download','search','save','plug','checkCircle','alert','info','bulb','clock','gear','server','shield','arrowRight','spinner','link','film','external','grid','clipboard','crown','scale','leaf','feather','refresh','wifi','gauge','queue','history','trash','copy','plus','stop','layers','play','check','bolt','timer','hourglass','home','cloud','terminal','swap'])
   assert(I.ICONS[n], 'missing icon ' + n);
 const files = ['index.html', 'icons.js', 'helpers.js', 'sw.js'];
 const src = files.map(f => fs.readFileSync(path.join(__dirname, 'site', f), 'utf8')).join('\n');
@@ -23,10 +23,11 @@ for (const s of ['youtube\\.com|youtu\\.be', 'twitter\\.com|x\\.com', 'tiktok\\.
   assert(helpers.includes(s), 'helper logic missing: ' + s);
 assert(html.includes('helpers.js'), 'helpers.js not loaded');
 assert(html.includes('btnPaste') && html.includes('presetGrid') && html.includes('detectCard') && html.includes('serverPill'), 'smart-paste UI missing');
+assert(html.includes('serverList') && html.includes('patienceGrid') && html.includes('routeTabs') && html.includes('btnCancelFetch') && html.includes('vidgrab-servers'), 'server switcher UI missing');
 assert(html.includes('queueCard') && html.includes('batchText') && html.includes('historyList') && html.includes('vidgrab-history'), 'queue/history UI missing');
 // SW bumped + icons.js cached
 const sw = fs.readFileSync(path.join(__dirname, 'site', 'sw.js'), 'utf8');
-assert(sw.includes('vidgrab-pwa-v10'), 'SW not v10');
+assert(sw.includes('vidgrab-pwa-v11'), 'SW not v11');
 assert(sw.includes('"./icons.js"'), 'icons.js not in SW ASSETS');
 assert(sw.includes('"./helpers.js"'), 'helpers.js not in SW ASSETS');
 assert(sw.includes('no-cache'), 'SW not network-first');

@@ -105,4 +105,52 @@ eq(H.relativeTime(now - 5 * 60000, now), '5 mins ago');
 eq(H.relativeTime(now - 3 * 3600000, now), '3 hrs ago');
 eq(H.relativeTime(now - 2 * 86400000, now), '2 days ago');
 
+
+// servers: normalise what people paste, reject junk, kinds honest
+eq(H.normalizeServerUrl('my-vidgrab.onrender.com'), 'https://my-vidgrab.onrender.com');
+eq(H.normalizeServerUrl('https://example.com:8443/vidgrab/'), 'https://example.com:8443/vidgrab');
+eq(H.normalizeServerUrl('192.168.1.20:3000'), 'http://192.168.1.20:3000');
+eq(H.normalizeServerUrl('localhost:3000'), 'http://localhost:3000');
+eq(H.normalizeServerUrl('https://user:pass@example.com/?x=1#frag'), 'https://example.com', 'credentials/query dropped');
+eq(H.normalizeServerUrl('not a url'), '');
+eq(H.normalizeServerUrl('ftp://example.com'), '');
+eq(H.normalizeServerUrl(''), '');
+eq(H.normalizeServerUrl(null), '');
+const DEF = 'https://vidgrab-server-139k.onrender.com';
+eq(H.serverKind(DEF, DEF), 'builtin');
+eq(H.serverKind('http://192.168.1.20:3000', DEF), 'home');
+eq(H.serverKind('https://my-vidgrab.onrender.com', DEF), 'yours', 'own cloud is not home');
+eq(H.isPrivateHost('10.0.0.5'), true); eq(H.isPrivateHost('172.20.1.1'), true);
+eq(H.isPrivateHost('8.8.8.8'), false); eq(H.isPrivateHost('example.com'), false);
+eq(H.serverHost('https://example.com:8443/x'), 'example.com:8443');
+const se = H.makeServerEntry('  Home   PC ', '192.168.1.20:3000', DEF);
+eq(se.name, 'Home PC'); eq(se.kind, 'home'); eq(se.url, 'http://192.168.1.20:3000');
+eq(H.makeServerEntry('', 'example.com', DEF).name, 'example.com', 'name defaults to host');
+eq(H.makeServerEntry('x', 'junk junk', DEF), null);
+let servers = H.addServer([], se);
+servers = H.addServer(servers, H.makeServerEntry('Cloud', 'my-vidgrab.onrender.com', DEF));
+eq(servers.length, 2); eq(servers[0].name, 'Cloud', 'newest first');
+servers = H.addServer(servers, H.makeServerEntry('Home again', 'http://192.168.1.20:3000/', DEF));
+eq(servers.length, 2, 'same address dedupes'); eq(servers[0].name, 'Home again');
+eq(H.addServer(servers, H.makeServerEntry('Built-in', DEF, DEF)).length, 2, 'builtin never stored');
+let many = [];
+for (let i = 0; i < 10; i++) many = H.addServer(many, H.makeServerEntry('S' + i, 's' + i + '.example.com', DEF));
+eq(many.length, H.SERVER_CAP);
+eq(H.parseServers('not json', DEF).length, 0);
+eq(H.parseServers(JSON.stringify([{ name: 'A', url: 'a.example.com' }, { name: 'B', url: DEF }, { url: 'a.example.com' }, { url: 'bad url' }]), DEF).length, 1);
+
+// patience + stall honesty + timeout/cancel classification
+eq(H.TIMEOUTS.length, 3);
+eq(H.timeoutById('quick').seconds, 45);
+eq(H.timeoutById('patient').seconds, 150);
+eq(H.timeoutById('bogus').id, 'standard');
+ok(/5s/.test(H.stallMessage(5, 90, 'X / Twitter')), 'stall shows elapsed');
+ok(/may be waking/.test(H.stallMessage(20, 90, 'YouTube')), 'mid stall names possibilities');
+ok(/does not prove the link is bad/.test(H.stallMessage(60, 90, 'YouTube')), 'long stall honest');
+ok(/90s patience/.test(H.stallMessage(60, 90, 'YouTube')), 'stall shows limit');
+eq(H.classifyError('timed out after 90s waiting for the download server', 'youtube').kind, 'timeout');
+ok(/not proven|does not prove/.test(H.classifyError('timed out after 90s', 'x').detail), 'timeout not blamed on link');
+eq(H.classifyError('fetch cancelled by user', 'x').kind, 'cancelled');
+eq(H.formatLatency(420), '0.4s'); eq(H.formatLatency(13400), '13s'); eq(H.formatLatency(-1), '');
+
 console.log(`VidGrab unit tests passed (${n} assertions)`);
