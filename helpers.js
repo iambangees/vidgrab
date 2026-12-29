@@ -132,6 +132,12 @@
     if (/unsupported|invalid url|no video|no formats/.test(m))
       return { kind: "unsupported", title: "No downloadable video there",
         detail: "That link does not point at a video the server can read — it may be a photo post, a profile, or a live stream that has not started." };
+    if (/cancelled by user|fetch cancelled/.test(m))
+      return { kind: "cancelled", title: "Fetch cancelled",
+        detail: "You stopped waiting — nothing was downloaded and the link is kept, so you can try again any time." };
+    if (/timed out after|timeout after/.test(m))
+      return { kind: "timeout", title: "The server took too long",
+        detail: "VidGrab stopped waiting at your patience limit. That does not prove the link is bad: the free server may still be waking, the platform may be slow or refusing datacenter servers, or your connection may have stalled. Retry, pick a longer patience below, or switch to your own server in the server card." };
     if (/failed to fetch|network|timeout|timed out|load failed|abort/.test(m))
       return { kind: "network", title: "Could not reach the download server",
         detail: "The free server may still be waking up (that can take 30–60 seconds) or your connection dropped. Wait a moment and retry." };
@@ -255,6 +261,118 @@
     return new Date(at).toISOString().slice(0, 10);
   }
 
+  /* ---- Servers + resilience (Day 3) ----
+     The page can switch between the built-in server and servers
+     the user runs themselves. Addresses are normalised and
+     validated here so a typo fails plainly instead of silently
+     fetching from nowhere. A home/LAN address is labelled home
+     because that is the setup that helps with platforms that
+     block datacenter IPs — still never a promise they work. */
+  var SERVER_CAP = 6;
+  var TIMEOUTS = [
+    { id: "quick", name: "Quick", seconds: 45, icon: "bolt", blurb: "Give up after 45s — good when the server is already awake" },
+    { id: "standard", name: "Standard", seconds: 90, icon: "timer", blurb: "90s — covers a free-tier cold start plus the fetch" },
+    { id: "patient", name: "Patient", seconds: 150, icon: "hourglass", blurb: "2.5 minutes — slowest wakes and stubborn platforms" }
+  ];
+  function timeoutById(id) {
+    for (var i = 0; i < TIMEOUTS.length; i++) if (TIMEOUTS[i].id === id) return TIMEOUTS[i];
+    return TIMEOUTS[1];
+  }
+
+  function isPrivateHost(host) {
+    var h = String(host || "").toLowerCase();
+    if (h === "localhost" || /\.local$/.test(h)) return true;
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+    if (!m) return false;
+    var a = +m[1], b = +m[2];
+    return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  }
+
+  /* Accept what people actually paste: "my-server.onrender.com",
+     "http://192.168.1.20:3000/", a full URL with a stray path.
+     Returns "" for anything that is not an http(s) address.
+     Credentials, query and fragment are dropped, never stored. */
+  function normalizeServerUrl(raw) {
+    var s = cleanText(raw, 300);
+    if (!s || /\s/.test(s)) return "";
+    if (!/^https?:\/\//i.test(s)) {
+      var hostGuess = s.split("/")[0].split(":")[0];
+      s = (isPrivateHost(hostGuess) ? "http://" : "https://") + s;
+    }
+    var u;
+    try { u = new URL(s); } catch (e) { return ""; }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    if (!u.hostname || u.hostname.indexOf(".") < 0 && u.hostname !== "localhost") return "";
+    var path = u.pathname.replace(/\/+$/, "");
+    return u.protocol + "//" + u.host + path;
+  }
+
+  function serverHost(url) {
+    try { return new URL(url).host; } catch (e) { return String(url || ""); }
+  }
+
+  /* kind: builtin | home | yours. Cloud hosts are still "yours" —
+     a datacenter address of your own can be blocked just like
+     the built-in one, and the UI must not imply otherwise. */
+  function serverKind(url, defaultUrl) {
+    var n = normalizeServerUrl(url);
+    if (!n) return "yours";
+    if (defaultUrl && n === normalizeServerUrl(defaultUrl)) return "builtin";
+    try { if (isPrivateHost(new URL(n).hostname)) return "home"; } catch (e) {}
+    return "yours";
+  }
+
+  function makeServerEntry(name, url, defaultUrl) {
+    var n = normalizeServerUrl(url);
+    if (!n) return null;
+    return {
+      name: cleanText(name, 40) || serverHost(n),
+      url: n,
+      kind: serverKind(n, defaultUrl)
+    };
+  }
+
+  /* Newest first, one entry per address, capped. The built-in
+     server is never stored — the UI always offers it. */
+  function addServer(list, entry, cap) {
+    if (!entry || entry.kind === "builtin") return (list || []).slice();
+    var out = [entry].concat((list || []).filter(function (e) {
+      return e && normalizeServerUrl(e.url) !== entry.url;
+    }));
+    return out.slice(0, cap || SERVER_CAP);
+  }
+
+  function parseServers(json, defaultUrl) {
+    var arr;
+    try { arr = JSON.parse(json || "[]"); } catch (e) { return []; }
+    if (!Array.isArray(arr)) return [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length && out.length < SERVER_CAP; i++) {
+      var e = arr[i] && makeServerEntry(arr[i].name, arr[i].url, defaultUrl);
+      if (!e || e.kind === "builtin" || seen[e.url]) continue;
+      seen[e.url] = true; out.push(e);
+    }
+    return out;
+  }
+
+  /* Honest stall wording: elapsed time is a fact, the cause is
+     not known, so the message names the possibilities without
+     picking one. */
+  function stallMessage(elapsedSec, timeoutSec, platformName) {
+    var who = platformName || "the platform";
+    if (elapsedSec < 12)
+      return "Asking the server about that video… " + elapsedSec + "s";
+    if (elapsedSec < 35)
+      return "Still working… " + elapsedSec + "s. The server may be waking up, or " + who + " may be slow to answer. You can cancel and retry any time.";
+    return "Taking a long time… " + elapsedSec + "s of your " + timeoutSec + "s patience. This can be a cold start, a stalled connection, or " + who + " refusing the server — it does not prove the link is bad. Cancel, or let it run to the limit.";
+  }
+
+  function formatLatency(ms) {
+    if (typeof ms !== "number" || ms < 0) return "";
+    if (ms < 1000) return (Math.max(1, Math.round(ms / 100)) / 10) + "s";
+    return Math.round(ms / 1000) + "s";
+  }
+
   function formatDuration(sec) {
     if (!sec && sec !== 0) return "";
     sec = Math.round(sec);
@@ -272,6 +390,12 @@
     makeHistoryEntry: makeHistoryEntry, addHistory: addHistory,
     parseHistory: parseHistory, filterHistory: filterHistory,
     queueSummary: queueSummary, relativeTime: relativeTime,
-    HISTORY_CAP: HISTORY_CAP
+    HISTORY_CAP: HISTORY_CAP,
+    TIMEOUTS: TIMEOUTS, timeoutById: timeoutById,
+    normalizeServerUrl: normalizeServerUrl, serverHost: serverHost,
+    serverKind: serverKind, isPrivateHost: isPrivateHost,
+    makeServerEntry: makeServerEntry, addServer: addServer,
+    parseServers: parseServers, stallMessage: stallMessage,
+    formatLatency: formatLatency, SERVER_CAP: SERVER_CAP
   };
 });
